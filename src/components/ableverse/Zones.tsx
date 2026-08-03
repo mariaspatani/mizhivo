@@ -31,7 +31,7 @@ export function Zones() {
                 aria-hidden="true"
               >
                 <motion.path
-                  d="M12 18 C28 26 26 44 34 46 C48 48 48 16 56 14 C68 12 66 44 74 50 C82 56 30 60 22 76 C16 88 44 86 50 82 C62 74 78 74 88 78"
+                  d="M14 18 C22 30 30 40 36 46 C44 34 50 20 58 14 C66 24 70 40 76 50 C58 54 34 62 24 78 C34 86 44 86 52 84 C68 78 80 78 90 80"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.2"
