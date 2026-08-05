@@ -38,21 +38,6 @@ Overall Style:
 
 • Accessibility-first design
 
-Color Palette:
-
-Primary: #4F8EF7
-
-Secondary: #5ED3B3
-
-Accent Yellow: #FFD166
-
-Accent Orange: #FF9F68
-
-Accent Purple: #B388FF
-
-Background: #F8FCFF
-
-Hero Section:
 
 Large colorful illustration showing children with different abilities learning together.
 
@@ -84,9 +69,7 @@ Start Learning
 
 Meet AI Buddy
 
-Include animated floating elements.
-
-------------------------------------------------
+Include animated floating 
 
 Section 2
 
@@ -118,11 +101,7 @@ Section 3
 
 Fun Learning Zones
 
-Design this like an adventure map instead of normal cards.
-
-Include
-
-📖 Story Forest
+Design this like an adventure map instead of normary Forest
 
 🎨 Art Studio
 
