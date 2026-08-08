@@ -368,3 +368,26 @@
     }
   }
 }
+
+@layer base {
+  /* Accessibility Center: reduce motion + colour-blind friendly mode */
+  .reduce-motion *,
+  .reduce-motion *::before,
+  .reduce-motion *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  .colorblind {
+    --coral: oklch(0.72 0.14 55);
+    --coral-foreground: oklch(0.2 0.02 55);
+    --mint: oklch(0.86 0.06 230);
+    --mint-foreground: oklch(0.25 0.05 250);
+  }
+
+  .keyboard-nav *:focus-visible {
+    outline: 4px solid var(--sky);
+    outline-offset: 3px;
+  }
+}
