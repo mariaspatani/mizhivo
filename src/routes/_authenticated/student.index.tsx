@@ -147,12 +147,12 @@ function StudentHome() {
             )}
           </ul>
           <div className="mt-5 flex flex-wrap gap-3">
-            <PlayButton tone="sky" asChild={false}>
-              <Link to="/student/ai-teacher">Talk to Nova 🤖</Link>
-            </PlayButton>
-            <PlayButton tone="mint">
-              <Link to="/student/practice">Practice 🎯</Link>
-            </PlayButton>
+            <Link to="/student/ai-teacher" className={playButtonVariants({ tone: "sky" })}>
+              Talk to Nova 🤖
+            </Link>
+            <Link to="/student/practice" className={playButtonVariants({ tone: "mint" })}>
+              Practice 🎯
+            </Link>
           </div>
         </Panel>
       </div>
