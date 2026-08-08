@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { Copy } from "lucide-react";
 import { toast } from "sonner";
-import { PlayButton } from "@/components/ableverse/PlayButton";
+import { PlayButton, playButtonVariants } from "@/components/ableverse/PlayButton";
 import { Panel, PageHeader } from "@/components/app/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
