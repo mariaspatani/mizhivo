@@ -17,7 +17,11 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthenticatedStudentRouteImport } from './routes/_authenticated/student'
 import { Route as AuthenticatedStudentIndexRouteImport } from './routes/_authenticated/student.index'
+import { Route as AuthenticatedStudentAccessibilityRouteImport } from './routes/_authenticated/student.accessibility'
+import { Route as AuthenticatedStudentAiTeacherRouteImport } from './routes/_authenticated/student.ai-teacher'
+import { Route as AuthenticatedStudentEnglishRouteImport } from './routes/_authenticated/student.english'
 import { Route as AuthenticatedStudentOnboardingRouteImport } from './routes/_authenticated/student.onboarding'
+import { Route as AuthenticatedStudentPronunciationRouteImport } from './routes/_authenticated/student.pronunciation'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -59,10 +63,34 @@ const AuthenticatedStudentIndexRoute =
     path: '/',
     getParentRoute: () => AuthenticatedStudentRoute,
   } as any)
+const AuthenticatedStudentAccessibilityRoute =
+  AuthenticatedStudentAccessibilityRouteImport.update({
+    id: '/accessibility',
+    path: '/accessibility',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
+const AuthenticatedStudentAiTeacherRoute =
+  AuthenticatedStudentAiTeacherRouteImport.update({
+    id: '/ai-teacher',
+    path: '/ai-teacher',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
+const AuthenticatedStudentEnglishRoute =
+  AuthenticatedStudentEnglishRouteImport.update({
+    id: '/english',
+    path: '/english',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
 const AuthenticatedStudentOnboardingRoute =
   AuthenticatedStudentOnboardingRouteImport.update({
     id: '/onboarding',
     path: '/onboarding',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
+const AuthenticatedStudentPronunciationRoute =
+  AuthenticatedStudentPronunciationRouteImport.update({
+    id: '/pronunciation',
+    path: '/pronunciation',
     getParentRoute: () => AuthenticatedStudentRoute,
   } as any)
 
@@ -73,7 +101,11 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/student': typeof AuthenticatedStudentRouteWithChildren
+  '/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
+  '/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
+  '/student/english': typeof AuthenticatedStudentEnglishRoute
   '/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
+  '/student/pronunciation': typeof AuthenticatedStudentPronunciationRoute
   '/student/': typeof AuthenticatedStudentIndexRoute
 }
 export interface FileRoutesByTo {
@@ -82,7 +114,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
+  '/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
+  '/student/english': typeof AuthenticatedStudentEnglishRoute
   '/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
+  '/student/pronunciation': typeof AuthenticatedStudentPronunciationRoute
   '/student': typeof AuthenticatedStudentIndexRoute
 }
 export interface FileRoutesById {
@@ -94,7 +130,11 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/_authenticated/student': typeof AuthenticatedStudentRouteWithChildren
+  '/_authenticated/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
+  '/_authenticated/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
+  '/_authenticated/student/english': typeof AuthenticatedStudentEnglishRoute
   '/_authenticated/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
+  '/_authenticated/student/pronunciation': typeof AuthenticatedStudentPronunciationRoute
   '/_authenticated/student/': typeof AuthenticatedStudentIndexRoute
 }
 export interface FileRouteTypes {
@@ -106,7 +146,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/student'
+    | '/student/accessibility'
+    | '/student/ai-teacher'
+    | '/student/english'
     | '/student/onboarding'
+    | '/student/pronunciation'
     | '/student/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -115,7 +159,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/signup'
+    | '/student/accessibility'
+    | '/student/ai-teacher'
+    | '/student/english'
     | '/student/onboarding'
+    | '/student/pronunciation'
     | '/student'
   id:
     | '__root__'
@@ -126,7 +174,11 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/_authenticated/student'
+    | '/_authenticated/student/accessibility'
+    | '/_authenticated/student/ai-teacher'
+    | '/_authenticated/student/english'
     | '/_authenticated/student/onboarding'
+    | '/_authenticated/student/pronunciation'
     | '/_authenticated/student/'
   fileRoutesById: FileRoutesById
 }
@@ -197,6 +249,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudentIndexRouteImport
       parentRoute: typeof AuthenticatedStudentRoute
     }
+    '/_authenticated/student/accessibility': {
+      id: '/_authenticated/student/accessibility'
+      path: '/accessibility'
+      fullPath: '/student/accessibility'
+      preLoaderRoute: typeof AuthenticatedStudentAccessibilityRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
+    '/_authenticated/student/ai-teacher': {
+      id: '/_authenticated/student/ai-teacher'
+      path: '/ai-teacher'
+      fullPath: '/student/ai-teacher'
+      preLoaderRoute: typeof AuthenticatedStudentAiTeacherRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
+    '/_authenticated/student/english': {
+      id: '/_authenticated/student/english'
+      path: '/english'
+      fullPath: '/student/english'
+      preLoaderRoute: typeof AuthenticatedStudentEnglishRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
     '/_authenticated/student/onboarding': {
       id: '/_authenticated/student/onboarding'
       path: '/onboarding'
@@ -204,16 +277,33 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudentOnboardingRouteImport
       parentRoute: typeof AuthenticatedStudentRoute
     }
+    '/_authenticated/student/pronunciation': {
+      id: '/_authenticated/student/pronunciation'
+      path: '/pronunciation'
+      fullPath: '/student/pronunciation'
+      preLoaderRoute: typeof AuthenticatedStudentPronunciationRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
   }
 }
 
 interface AuthenticatedStudentRouteChildren {
+  AuthenticatedStudentAccessibilityRoute: typeof AuthenticatedStudentAccessibilityRoute
+  AuthenticatedStudentAiTeacherRoute: typeof AuthenticatedStudentAiTeacherRoute
+  AuthenticatedStudentEnglishRoute: typeof AuthenticatedStudentEnglishRoute
   AuthenticatedStudentOnboardingRoute: typeof AuthenticatedStudentOnboardingRoute
+  AuthenticatedStudentPronunciationRoute: typeof AuthenticatedStudentPronunciationRoute
   AuthenticatedStudentIndexRoute: typeof AuthenticatedStudentIndexRoute
 }
 
 const AuthenticatedStudentRouteChildren: AuthenticatedStudentRouteChildren = {
+  AuthenticatedStudentAccessibilityRoute:
+    AuthenticatedStudentAccessibilityRoute,
+  AuthenticatedStudentAiTeacherRoute: AuthenticatedStudentAiTeacherRoute,
+  AuthenticatedStudentEnglishRoute: AuthenticatedStudentEnglishRoute,
   AuthenticatedStudentOnboardingRoute: AuthenticatedStudentOnboardingRoute,
+  AuthenticatedStudentPronunciationRoute:
+    AuthenticatedStudentPronunciationRoute,
   AuthenticatedStudentIndexRoute: AuthenticatedStudentIndexRoute,
 }
 
