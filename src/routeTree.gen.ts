@@ -18,12 +18,14 @@ import { Route as SignupRouteImport } from './routes/signup'
 import { Route as AuthenticatedStudentRouteImport } from './routes/_authenticated/student'
 import { Route as AuthenticatedStudentIndexRouteImport } from './routes/_authenticated/student.index'
 import { Route as AuthenticatedStudentAccessibilityRouteImport } from './routes/_authenticated/student.accessibility'
+import { Route as AuthenticatedStudentAchievementsRouteImport } from './routes/_authenticated/student.achievements'
 import { Route as AuthenticatedStudentAiTeacherRouteImport } from './routes/_authenticated/student.ai-teacher'
 import { Route as AuthenticatedStudentAssessmentsRouteImport } from './routes/_authenticated/student.assessments'
 import { Route as AuthenticatedStudentEnglishRouteImport } from './routes/_authenticated/student.english'
 import { Route as AuthenticatedStudentMaterialsRouteImport } from './routes/_authenticated/student.materials'
 import { Route as AuthenticatedStudentOnboardingRouteImport } from './routes/_authenticated/student.onboarding'
 import { Route as AuthenticatedStudentPracticeRouteImport } from './routes/_authenticated/student.practice'
+import { Route as AuthenticatedStudentProgressRouteImport } from './routes/_authenticated/student.progress'
 import { Route as AuthenticatedStudentPronunciationRouteImport } from './routes/_authenticated/student.pronunciation'
 
 const IndexRoute = IndexRouteImport.update({
@@ -72,6 +74,12 @@ const AuthenticatedStudentAccessibilityRoute =
     path: '/accessibility',
     getParentRoute: () => AuthenticatedStudentRoute,
   } as any)
+const AuthenticatedStudentAchievementsRoute =
+  AuthenticatedStudentAchievementsRouteImport.update({
+    id: '/achievements',
+    path: '/achievements',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
 const AuthenticatedStudentAiTeacherRoute =
   AuthenticatedStudentAiTeacherRouteImport.update({
     id: '/ai-teacher',
@@ -108,6 +116,12 @@ const AuthenticatedStudentPracticeRoute =
     path: '/practice',
     getParentRoute: () => AuthenticatedStudentRoute,
   } as any)
+const AuthenticatedStudentProgressRoute =
+  AuthenticatedStudentProgressRouteImport.update({
+    id: '/progress',
+    path: '/progress',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
 const AuthenticatedStudentPronunciationRoute =
   AuthenticatedStudentPronunciationRouteImport.update({
     id: '/pronunciation',
@@ -123,12 +137,14 @@ export interface FileRoutesByFullPath {
   '/signup': typeof SignupRoute
   '/student': typeof AuthenticatedStudentRouteWithChildren
   '/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
+  '/student/achievements': typeof AuthenticatedStudentAchievementsRoute
   '/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
   '/student/assessments': typeof AuthenticatedStudentAssessmentsRoute
   '/student/english': typeof AuthenticatedStudentEnglishRoute
   '/student/materials': typeof AuthenticatedStudentMaterialsRoute
   '/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
   '/student/practice': typeof AuthenticatedStudentPracticeRoute
+  '/student/progress': typeof AuthenticatedStudentProgressRoute
   '/student/pronunciation': typeof AuthenticatedStudentPronunciationRoute
   '/student/': typeof AuthenticatedStudentIndexRoute
 }
@@ -139,12 +155,14 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
   '/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
+  '/student/achievements': typeof AuthenticatedStudentAchievementsRoute
   '/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
   '/student/assessments': typeof AuthenticatedStudentAssessmentsRoute
   '/student/english': typeof AuthenticatedStudentEnglishRoute
   '/student/materials': typeof AuthenticatedStudentMaterialsRoute
   '/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
   '/student/practice': typeof AuthenticatedStudentPracticeRoute
+  '/student/progress': typeof AuthenticatedStudentProgressRoute
   '/student/pronunciation': typeof AuthenticatedStudentPronunciationRoute
   '/student': typeof AuthenticatedStudentIndexRoute
 }
@@ -158,12 +176,14 @@ export interface FileRoutesById {
   '/signup': typeof SignupRoute
   '/_authenticated/student': typeof AuthenticatedStudentRouteWithChildren
   '/_authenticated/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
+  '/_authenticated/student/achievements': typeof AuthenticatedStudentAchievementsRoute
   '/_authenticated/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
   '/_authenticated/student/assessments': typeof AuthenticatedStudentAssessmentsRoute
   '/_authenticated/student/english': typeof AuthenticatedStudentEnglishRoute
   '/_authenticated/student/materials': typeof AuthenticatedStudentMaterialsRoute
   '/_authenticated/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
   '/_authenticated/student/practice': typeof AuthenticatedStudentPracticeRoute
+  '/_authenticated/student/progress': typeof AuthenticatedStudentProgressRoute
   '/_authenticated/student/pronunciation': typeof AuthenticatedStudentPronunciationRoute
   '/_authenticated/student/': typeof AuthenticatedStudentIndexRoute
 }
@@ -177,12 +197,14 @@ export interface FileRouteTypes {
     | '/signup'
     | '/student'
     | '/student/accessibility'
+    | '/student/achievements'
     | '/student/ai-teacher'
     | '/student/assessments'
     | '/student/english'
     | '/student/materials'
     | '/student/onboarding'
     | '/student/practice'
+    | '/student/progress'
     | '/student/pronunciation'
     | '/student/'
   fileRoutesByTo: FileRoutesByTo
@@ -193,12 +215,14 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/signup'
     | '/student/accessibility'
+    | '/student/achievements'
     | '/student/ai-teacher'
     | '/student/assessments'
     | '/student/english'
     | '/student/materials'
     | '/student/onboarding'
     | '/student/practice'
+    | '/student/progress'
     | '/student/pronunciation'
     | '/student'
   id:
@@ -211,12 +235,14 @@ export interface FileRouteTypes {
     | '/signup'
     | '/_authenticated/student'
     | '/_authenticated/student/accessibility'
+    | '/_authenticated/student/achievements'
     | '/_authenticated/student/ai-teacher'
     | '/_authenticated/student/assessments'
     | '/_authenticated/student/english'
     | '/_authenticated/student/materials'
     | '/_authenticated/student/onboarding'
     | '/_authenticated/student/practice'
+    | '/_authenticated/student/progress'
     | '/_authenticated/student/pronunciation'
     | '/_authenticated/student/'
   fileRoutesById: FileRoutesById
@@ -295,6 +321,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudentAccessibilityRouteImport
       parentRoute: typeof AuthenticatedStudentRoute
     }
+    '/_authenticated/student/achievements': {
+      id: '/_authenticated/student/achievements'
+      path: '/achievements'
+      fullPath: '/student/achievements'
+      preLoaderRoute: typeof AuthenticatedStudentAchievementsRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
     '/_authenticated/student/ai-teacher': {
       id: '/_authenticated/student/ai-teacher'
       path: '/ai-teacher'
@@ -337,6 +370,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudentPracticeRouteImport
       parentRoute: typeof AuthenticatedStudentRoute
     }
+    '/_authenticated/student/progress': {
+      id: '/_authenticated/student/progress'
+      path: '/progress'
+      fullPath: '/student/progress'
+      preLoaderRoute: typeof AuthenticatedStudentProgressRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
     '/_authenticated/student/pronunciation': {
       id: '/_authenticated/student/pronunciation'
       path: '/pronunciation'
@@ -349,12 +389,14 @@ declare module '@tanstack/react-router' {
 
 interface AuthenticatedStudentRouteChildren {
   AuthenticatedStudentAccessibilityRoute: typeof AuthenticatedStudentAccessibilityRoute
+  AuthenticatedStudentAchievementsRoute: typeof AuthenticatedStudentAchievementsRoute
   AuthenticatedStudentAiTeacherRoute: typeof AuthenticatedStudentAiTeacherRoute
   AuthenticatedStudentAssessmentsRoute: typeof AuthenticatedStudentAssessmentsRoute
   AuthenticatedStudentEnglishRoute: typeof AuthenticatedStudentEnglishRoute
   AuthenticatedStudentMaterialsRoute: typeof AuthenticatedStudentMaterialsRoute
   AuthenticatedStudentOnboardingRoute: typeof AuthenticatedStudentOnboardingRoute
   AuthenticatedStudentPracticeRoute: typeof AuthenticatedStudentPracticeRoute
+  AuthenticatedStudentProgressRoute: typeof AuthenticatedStudentProgressRoute
   AuthenticatedStudentPronunciationRoute: typeof AuthenticatedStudentPronunciationRoute
   AuthenticatedStudentIndexRoute: typeof AuthenticatedStudentIndexRoute
 }
@@ -362,12 +404,14 @@ interface AuthenticatedStudentRouteChildren {
 const AuthenticatedStudentRouteChildren: AuthenticatedStudentRouteChildren = {
   AuthenticatedStudentAccessibilityRoute:
     AuthenticatedStudentAccessibilityRoute,
+  AuthenticatedStudentAchievementsRoute: AuthenticatedStudentAchievementsRoute,
   AuthenticatedStudentAiTeacherRoute: AuthenticatedStudentAiTeacherRoute,
   AuthenticatedStudentAssessmentsRoute: AuthenticatedStudentAssessmentsRoute,
   AuthenticatedStudentEnglishRoute: AuthenticatedStudentEnglishRoute,
   AuthenticatedStudentMaterialsRoute: AuthenticatedStudentMaterialsRoute,
   AuthenticatedStudentOnboardingRoute: AuthenticatedStudentOnboardingRoute,
   AuthenticatedStudentPracticeRoute: AuthenticatedStudentPracticeRoute,
+  AuthenticatedStudentProgressRoute: AuthenticatedStudentProgressRoute,
   AuthenticatedStudentPronunciationRoute:
     AuthenticatedStudentPronunciationRoute,
   AuthenticatedStudentIndexRoute: AuthenticatedStudentIndexRoute,
