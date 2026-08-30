@@ -60,9 +60,9 @@ function LoginPage() {
   function runValidation(): ValidationErrors {
     const next: ValidationErrors = {};
     const emailErr = validateEmail(email);
-    if (emailErr) next.email = emailErr;
+    if (emailErr) next["email"] = emailErr;
     const passErr = validatePassword(password);
-    if (passErr) next.password = passErr;
+    if (passErr) next["password"] = passErr;
     return next;
   }
 
@@ -84,10 +84,17 @@ function LoginPage() {
     setBusy(true);
     try {
       await login(email, password, role);
-      toast.success("Welcome back! 🌈");
+      toast.success("Login successful! Welcome back! 🌈");
       void navigate({ to: homePathForRole(role), replace: true });
-    } catch {
-      toast.error("Something went wrong. Try again! 🤗");
+    } catch (err) {
+      const message = err instanceof Error ? err.message.toLowerCase() : "";
+      if (message.includes("invalid credentials") || message.includes("invalid login") || message.includes("wrong password") || message.includes("email not confirmed")) {
+        toast.error("Invalid credentials. Please check your email and password. 🤔");
+      } else if (message.includes("network")) {
+        toast.error("Network error. Please check your connection and try again. 📡");
+      } else {
+        toast.error("Something went wrong. Try again! 🤗");
+      }
     } finally {
       setBusy(false);
     }
@@ -148,15 +155,15 @@ function LoginPage() {
             placeholder="you@example.com"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, email: true }))}
+            onBlur={() => setTouched((t) => ({ ...t, ["email"]: true }))}
             className={cn(
               inputClass,
-              touched.email && errors.email && "border-coral focus-visible:border-coral",
+              touched["email"] && errors["email"] && "border-coral focus-visible:border-coral",
             )}
           />
-          {touched.email && errors.email ? (
+          {touched["email"] && errors["email"] ? (
             <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold text-foreground">
-              {errors.email}
+              {errors["email"]}
             </p>
           ) : null}
         </Field>
@@ -167,15 +174,15 @@ function LoginPage() {
             placeholder="••••••••"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            onBlur={() => setTouched((t) => ({ ...t, password: true }))}
+            onBlur={() => setTouched((t) => ({ ...t, ["password"]: true }))}
             className={cn(
               inputClass,
-              touched.password && errors.password && "border-coral focus-visible:border-coral",
+              touched["password"] && errors["password"] && "border-coral focus-visible:border-coral",
             )}
           />
-          {touched.password && errors.password ? (
+          {touched["password"] && errors["password"] ? (
             <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold text-foreground">
-              {errors.password}
+              {errors["password"]}
             </p>
           ) : null}
         </Field>

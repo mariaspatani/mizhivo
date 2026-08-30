@@ -100,24 +100,24 @@ function SignupPage() {
       fullName,
       role === "parent" ? "parent name" : role === "teacher" ? "teacher name" : "full name",
     );
-    if (nameErr) next.fullName = nameErr;
+    if (nameErr) next["fullName"] = nameErr;
     if (role === "student") {
       const ageErr = validateAge(age);
-      if (ageErr) next.age = ageErr;
+      if (ageErr) next["age"] = ageErr;
     }
     if (role === "teacher") {
       const instErr = validateInstitution(institution);
-      if (instErr) next.institution = instErr;
+      if (instErr) next["institution"] = instErr;
     }
     const emailErr = validateEmail(email);
-    if (emailErr) next.email = emailErr;
+    if (emailErr) next["email"] = emailErr;
     const passErr = validatePassword(password);
-    if (passErr) next.password = passErr;
+    if (passErr) next["password"] = passErr;
     const confirmErr = validateConfirmPassword(password, confirmPassword);
-    if (confirmErr) next.confirmPassword = confirmErr;
+    if (confirmErr) next["confirmPassword"] = confirmErr;
     if (role === "student") {
       const termsErr = validateTerms(agreeTerms);
-      if (termsErr) next.agreeTerms = termsErr;
+      if (termsErr) next["agreeTerms"] = termsErr;
     }
     return next;
   }
@@ -137,13 +137,13 @@ function SignupPage() {
     const validationErrors = runValidation();
     setErrors(validationErrors);
     setTouched({
-      fullName: true,
-      age: true,
-      institution: true,
-      email: true,
-      password: true,
-      confirmPassword: true,
-      agreeTerms: true,
+      ["fullName"]: true,
+      ["age"]: true,
+      ["institution"]: true,
+      ["email"]: true,
+      ["password"]: true,
+      ["confirmPassword"]: true,
+      ["agreeTerms"]: true,
     });
     if (Object.keys(validationErrors).length > 0) {
       toast.error("Let's fix those fields first 🌈");
@@ -160,10 +160,17 @@ function SignupPage() {
         language: role === "student" ? language : undefined,
         institution: role === "teacher" ? institution : undefined,
       });
-      toast.success("Account created! 🎉 Welcome to AbleVerse!");
+      toast.success("Signup successful! 🎉 Welcome to AbleVerse!");
       void navigate({ to: homePathForRole(role), replace: true });
-    } catch {
-      toast.error("Something went wrong. Try again! 🤗");
+    } catch (err) {
+      const message = err instanceof Error ? err.message.toLowerCase() : "";
+      if (message.includes("already registered") || message.includes("email already") || message.includes("already exists") || message.includes("unique")) {
+        toast.error("This email is already registered. Please log in instead. ✉️");
+      } else if (message.includes("network")) {
+        toast.error("Network error. Please check your connection and try again. 📡");
+      } else {
+        toast.error("Something went wrong. Try again! 🤗");
+      }
     } finally {
       setBusy(false);
     }
@@ -223,12 +230,12 @@ function SignupPage() {
             placeholder={role === "student" ? "Aarav Krishnan" : role === "parent" ? "Priya Krishnan" : "Ms. Lakshmi"}
             className={cn(
               inputClass,
-              touched.fullName && errors.fullName && "border-coral focus-visible:border-coral",
+              touched["fullName"] && errors["fullName"] && "border-coral focus-visible:border-coral",
             )}
           />
-          {touched.fullName && errors.fullName ? (
+          {touched["fullName"] && errors["fullName"] ? (
             <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
-              {errors.fullName}
+              {errors["fullName"]}
             </p>
           ) : null}
         </Field>
@@ -246,12 +253,12 @@ function SignupPage() {
                 placeholder="8"
                 className={cn(
                   inputClass,
-                  touched.age && errors.age && "border-coral focus-visible:border-coral",
+                  touched["age"] && errors["age"] && "border-coral focus-visible:border-coral",
                 )}
               />
-              {touched.age && errors.age ? (
+              {touched["age"] && errors["age"] ? (
                 <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
-                  {errors.age}
+                  {errors["age"]}
                 </p>
               ) : null}
             </Field>
@@ -281,12 +288,12 @@ function SignupPage() {
               placeholder="Bright Stars Academy"
               className={cn(
                 inputClass,
-                touched.institution && errors.institution && "border-coral focus-visible:border-coral",
+                touched["institution"] && errors["institution"] && "border-coral focus-visible:border-coral",
               )}
             />
-            {touched.institution && errors.institution ? (
+            {touched["institution"] && errors["institution"] ? (
               <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
-                {errors.institution}
+                {errors["institution"]}
               </p>
             ) : null}
           </Field>
@@ -302,12 +309,12 @@ function SignupPage() {
             placeholder="you@example.com"
             className={cn(
               inputClass,
-              touched.email && errors.email && "border-coral focus-visible:border-coral",
+              touched["email"] && errors["email"] && "border-coral focus-visible:border-coral",
             )}
           />
-          {touched.email && errors.email ? (
+          {touched["email"] && errors["email"] ? (
             <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
-              {errors.email}
+              {errors["email"]}
             </p>
           ) : null}
         </Field>
@@ -322,12 +329,12 @@ function SignupPage() {
             placeholder="••••••••"
             className={cn(
               inputClass,
-              touched.password && errors.password && "border-coral focus-visible:border-coral",
+              touched["password"] && errors["password"] && "border-coral focus-visible:border-coral",
             )}
           />
-          {touched.password && errors.password ? (
+          {touched["password"] && errors["password"] ? (
             <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
-              {errors.password}
+              {errors["password"]}
             </p>
           ) : null}
         </Field>
@@ -342,12 +349,12 @@ function SignupPage() {
             placeholder="••••••••"
             className={cn(
               inputClass,
-              touched.confirmPassword && errors.confirmPassword && "border-coral focus-visible:border-coral",
+              touched["confirmPassword"] && errors["confirmPassword"] && "border-coral focus-visible:border-coral",
             )}
           />
-          {touched.confirmPassword && errors.confirmPassword ? (
+          {touched["confirmPassword"] && errors["confirmPassword"] ? (
             <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
-              {errors.confirmPassword}
+              {errors["confirmPassword"]}
             </p>
           ) : null}
         </Field>
@@ -366,9 +373,9 @@ function SignupPage() {
             </span>
           </label>
         ) : null}
-        {touched.agreeTerms && errors.agreeTerms ? (
+        {touched["agreeTerms"] && errors["agreeTerms"] ? (
           <p role="alert" className="-mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
-            {errors.agreeTerms}
+            {errors["agreeTerms"]}
           </p>
         ) : null}
 
