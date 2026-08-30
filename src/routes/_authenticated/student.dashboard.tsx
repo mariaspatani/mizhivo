@@ -1,8 +1,11 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { PlayButton, playButtonVariants } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { FamilyQRCard } from "@/components/app/FamilyQRCard";
 import { useAuth } from "@/lib/auth";
+import { getOrCreateFamily } from "@/lib/family";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/student/dashboard")({
@@ -76,8 +79,16 @@ const studentCards: {
 ];
 
 function StudentDashboard() {
-  const { profile, student } = useAuth();
+  const { profile, student, user } = useAuth();
   const name = profile?.full_name ?? "Aarav";
+  const firstName = name.split(" ")[0] ?? name;
+
+  const { data: family } = useQuery({
+    queryKey: ["family", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: () => getOrCreateFamily(user!.id),
+    staleTime: Infinity,
+  });
 
   return (
     <div className="grid gap-6">
@@ -91,7 +102,7 @@ function StudentDashboard() {
                 <span aria-hidden="true">✨</span> Welcome back!
               </span>
               <h1 className="mt-4 font-display text-3xl font-extrabold text-foreground sm:text-4xl xl:text-5xl">
-                Hi {name}! Ready for today&apos;s adventure?
+                Hi {firstName}! Ready for today&apos;s adventure?
               </h1>
               <p className="mt-3 max-w-xl text-lg text-muted-foreground">
                 Nova has a fun plan ready. Pick a zone below and let&apos;s start exploring!
@@ -128,6 +139,28 @@ function StudentDashboard() {
           </div>
         </div>
       </Panel>
+
+      <PageHeader
+        emoji="👨‍👩‍👧"
+        title="My Family QR"
+        subtitle="Share this rainbow QR with your parents so they can follow your magical journey!"
+      />
+
+      {family ? (
+        <FamilyQRCard family={family} profile={profile} student={student} />
+      ) : (
+        <Panel className="bg-sun/10">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <p className="font-display text-lg font-extrabold">Generating your family code…</p>
+              <p className="text-sm font-bold text-muted-foreground">One moment please!</p>
+            </div>
+            <PlayButton tone="sun" disabled>
+              ✨ Loading…
+            </PlayButton>
+          </div>
+        </Panel>
+      )}
 
       <PageHeader
         emoji="🗺️"

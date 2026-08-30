@@ -149,8 +149,8 @@ function randomCode() {
 function familyCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";
-  for (let i = 0; i < 8; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
-  return out;
+  for (let i = 0; i < 6; i++) out += alphabet[Math.floor(Math.random() * alphabet.length)];
+  return `ABL-${out}`;
 }
 
 function readRoleStorage(): Role | null {
@@ -397,6 +397,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       } catch (insertErr) {
         console.warn("[Auth] Profile insert exception:", insertErr);
+      }
+
+      if (data.role === "student") {
+        try {
+          const qrValue = JSON.stringify({ familyCode: fcode });
+          const { error: familyError } = await supabase.from("families").insert({
+            family_code: fcode,
+            student_id: createdUser.id,
+            qr_value: qrValue,
+          });
+          if (familyError) {
+            console.warn("[Auth] Could not create families row (table may not exist yet):", familyError);
+          }
+        } catch (familyErr) {
+          console.warn("[Auth] Families insert exception:", familyErr);
+        }
       }
     }
 
