@@ -74,7 +74,7 @@ const roles: {
 
 function SignupPage() {
   const navigate = useNavigate();
-  const { isLoggedIn, role: authRole, loading, signup } = useAuth();
+  const { isLoggedIn, role: authRole, loading, signUp } = useAuth();
   const [role, setRole] = useState<Role>("student");
   const [fullName, setFullName] = useState("");
   const [age, setAge] = useState("");
@@ -151,26 +151,30 @@ function SignupPage() {
     }
     setBusy(true);
     try {
-      await signup({
-        role,
-        fullName,
+      const result = await signUp({
         email,
         password,
+        fullName,
+        role,
         age: role === "student" ? Number(age) : undefined,
         language: role === "student" ? language : undefined,
         institution: role === "teacher" ? institution : undefined,
       });
-      toast.success("Signup successful! 🎉 Welcome to AbleVerse!");
-      void navigate({ to: homePathForRole(role), replace: true });
-    } catch (err) {
-      const message = err instanceof Error ? err.message.toLowerCase() : "";
-      if (message.includes("already registered") || message.includes("email already") || message.includes("already exists") || message.includes("unique")) {
-        toast.error("This email is already registered. Please log in instead. ✉️");
-      } else if (message.includes("network")) {
-        toast.error("Network error. Please check your connection and try again. 📡");
+
+      if (result.emailConfirmationRequired) {
+        toast.success("Account created! 📧 Please verify your email, then log in.");
       } else {
-        toast.error("Something went wrong. Try again! 🤗");
+        toast.success("Account created! 🎉 Please log in to get started.");
       }
+
+      void navigate({
+        to: "/login",
+        search: { email, from: "signup" },
+        replace: true,
+      });
+    } catch (err) {
+      const friendly = err instanceof Error ? err.message : "Something went wrong. Try again! 🤗";
+      toast.error(friendly);
     } finally {
       setBusy(false);
     }

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthShell, Field, inputClass } from "@/components/app/AuthShell";
 import { PlayButton } from "@/components/ableverse/PlayButton";
-import { DEMO_USERS, homePathForRole, useAuth, type Role } from "@/lib/auth";
+import { DEMO_USERS, dashboardPathForRole, homePathForRole, useAuth, type Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import {
   validateEmail,
@@ -43,7 +43,7 @@ const demoRoles: { id: Role; label: string; emoji: string; tone: "sky" | "mint" 
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { isLoggedIn, role: authRole, loading, login, demoLogin } = useAuth();
+  const { isLoggedIn, role: authRole, loading, signIn, demoLogin } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("student");
@@ -56,6 +56,23 @@ function LoginPage() {
       void navigate({ to: homePathForRole(authRole), replace: true });
     }
   }, [loading, isLoggedIn, authRole, navigate]);
+
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const emailParam = params.get("email");
+      const fromParam = params.get("from");
+      if (emailParam && !email) {
+        setEmail(emailParam);
+      }
+      if (fromParam === "signup") {
+        toast.message("Welcome! Please log in with your new account. ✨", { duration: 4000 });
+      }
+    } catch {
+      /* ignore */
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function runValidation(): ValidationErrors {
     const next: ValidationErrors = {};
@@ -76,25 +93,19 @@ function LoginPage() {
     event.preventDefault();
     const validationErrors = runValidation();
     setErrors(validationErrors);
-    setTouched({ email: true, password: true });
+    setTouched({ ["email"]: true, ["password"]: true });
     if (Object.keys(validationErrors).length > 0) {
       toast.error("Let's fix those fields first 🌈");
       return;
     }
     setBusy(true);
     try {
-      await login(email, password, role);
+      const resolvedRole = await signIn({ email, password });
       toast.success("Login successful! Welcome back! 🌈");
-      void navigate({ to: homePathForRole(role), replace: true });
+      void navigate({ to: dashboardPathForRole(resolvedRole), replace: true });
     } catch (err) {
-      const message = err instanceof Error ? err.message.toLowerCase() : "";
-      if (message.includes("invalid credentials") || message.includes("invalid login") || message.includes("wrong password") || message.includes("email not confirmed")) {
-        toast.error("Invalid credentials. Please check your email and password. 🤔");
-      } else if (message.includes("network")) {
-        toast.error("Network error. Please check your connection and try again. 📡");
-      } else {
-        toast.error("Something went wrong. Try again! 🤗");
-      }
+      const friendly = err instanceof Error ? err.message : "Something went wrong. Try again! 🤗";
+      toast.error(friendly);
     } finally {
       setBusy(false);
     }
@@ -105,7 +116,7 @@ function LoginPage() {
     try {
       await demoLogin(DEMO_USERS[demoRole]);
       toast.success(`Welcome, ${DEMO_USERS[demoRole].name}! 🎉`);
-      void navigate({ to: homePathForRole(demoRole), replace: true });
+      void navigate({ to: dashboardPathForRole(demoRole), replace: true });
     } catch {
       toast.error("Something went wrong. Try again! 🤗");
     } finally {
