@@ -1,4 +1,3 @@
-import type { Session, User } from "@supabase/supabase-js";
 import { useRouter } from "@tanstack/react-router";
 import {
   createContext,
@@ -9,8 +8,6 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { usePrefs, type Prefs } from "./prefs";
 
 export type Role = "student" | "parent" | "teacher";
 
@@ -32,18 +29,50 @@ export type StudentProfile = {
   rainbow_points: number;
 };
 
+export type DemoUser = {
+  role: Role;
+  name: string;
+  email: string;
+  language: string;
+  age?: number;
+  institution?: string;
+};
+
 type AuthContextValue = {
   loading: boolean;
-  session: Session | null;
-  user: User | null;
+  isLoggedIn: boolean;
   role: Role | null;
   profile: Profile | null;
   student: StudentProfile | null;
-  refresh: () => Promise<void>;
+  login: (email: string, password: string, role: Role) => Promise<void>;
+  signup: (data: {
+    role: Role;
+    fullName: string;
+    email: string;
+    password: string;
+    age?: number;
+    language?: string;
+    institution?: string;
+  }) => Promise<void>;
+  demoLogin: (demoUser: DemoUser) => Promise<void>;
+  switchRole: (role: Role) => Promise<void>;
   signOut: () => Promise<void>;
+  refresh: () => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
+
+const STORAGE_KEY = "ableverse_auth";
+
+type StoredAuth = {
+  isLoggedIn: boolean;
+  role: Role;
+  name: string;
+  email: string;
+  language: string;
+  age?: number;
+  institution?: string;
+};
 
 function randomCode() {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -52,146 +81,169 @@ function randomCode() {
   return out;
 }
 
-/**
- * Creates the role + profile rows for a freshly confirmed account using the
- * metadata captured at signup. Safe to call on every load: it only fills gaps.
- */
-async function bootstrapProfile(user: User) {
-  const meta = (user.user_metadata ?? {}) as Record<string, unknown>;
-  const role = (typeof meta['role'] === "string" ? meta['role'] : "student") as Role;
-  const fullName = typeof meta['full_name'] === "string" ? meta['full_name'] : "Learner";
-
-  await supabase
-    .from("profiles")
-    .upsert({ id: user.id, full_name: fullName, email: user.email ?? "" }, { onConflict: "id" });
-
-  const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", user.id);
-  if (!roles?.length) {
-    await supabase.from("user_roles").insert({ user_id: user.id, role });
+function readStorage(): StoredAuth | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw) as StoredAuth;
+  } catch {
+    return null;
   }
-  const effectiveRole = (roles?.[0]?.role as Role | undefined) ?? role;
+}
 
-  if (effectiveRole === "student") {
-    const { data: existing } = await supabase
-      .from("student_profiles")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (!existing) {
-      const needs = Array.isArray(meta['support_needs']) ? (meta['support_needs'] as string[]) : [];
-      const ageValue = Number(meta['age']);
-      for (let attempt = 0; attempt < 6; attempt++) {
-        const { error } = await supabase.from("student_profiles").insert({
-          user_id: user.id,
-          age: Number.isFinite(ageValue) && ageValue > 0 ? Math.round(ageValue) : null,
-          preferred_language: typeof meta['preferred_language'] === "string" ? meta['preferred_language'] : "en",
-          support_needs: needs,
-          connection_code: randomCode(),
-        });
-        if (!error) break;
-        if (!error.message.toLowerCase().includes("connection_code")) break;
-      }
+function writeStorage(data: StoredAuth | null) {
+  try {
+    if (data === null) {
+      localStorage.removeItem(STORAGE_KEY);
+    } else {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
     }
-  } else if (effectiveRole === "parent") {
-    await supabase.from("parent_profiles").upsert({ user_id: user.id }, { onConflict: "user_id" });
-  } else {
-    const { data: existing } = await supabase
-      .from("teacher_profiles")
-      .select("user_id")
-      .eq("user_id", user.id)
-      .maybeSingle();
-    if (!existing) {
-      await supabase.from("teacher_profiles").insert({
-        user_id: user.id,
-        institution: typeof meta['institution'] === "string" ? meta['institution'] : "",
-        teacher_code: `TCH-${Math.floor(10000 + Math.random() * 89999)}`,
-      });
-    }
+  } catch {
+    // ignore
   }
-  return effectiveRole;
+}
+
+function buildProfile(data: StoredAuth): Profile {
+  return {
+    id: `demo-${data.role}-${btoa(data.email).slice(0, 12)}`,
+    full_name: data.name,
+    email: data.email,
+  };
+}
+
+function buildStudent(data: StoredAuth): StudentProfile {
+  return {
+    user_id: `demo-student-${btoa(data.email).slice(0, 12)}`,
+    age: data.age ?? 8,
+    preferred_language: data.language ?? "en",
+    support_needs: [],
+    learning_preferences: [],
+    interests: [],
+    connection_code: randomCode(),
+    onboarded: true,
+    accessibility: {},
+    streak_days: 3,
+    last_active_date: new Date().toISOString().split("T")[0],
+    stars: 120,
+    rainbow_points: 45,
+  };
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const { hydrate } = usePrefs();
   const [loading, setLoading] = useState(true);
-  const [session, setSession] = useState<Session | null>(null);
-  const [role, setRole] = useState<Role | null>(null);
-  const [profile, setProfile] = useState<Profile | null>(null);
-  const [student, setStudent] = useState<StudentProfile | null>(null);
-
-  const load = useCallback(
-    async (activeSession: Session | null) => {
-      if (!activeSession?.user) {
-        setRole(null);
-        setProfile(null);
-        setStudent(null);
-        setLoading(false);
-        return;
-      }
-      const resolvedRole = await bootstrapProfile(activeSession.user);
-      const [{ data: profileRow }, { data: studentRow }] = await Promise.all([
-        supabase.from("profiles").select("*").eq("id", activeSession.user.id).maybeSingle(),
-        supabase.from("student_profiles").select("*").eq("user_id", activeSession.user.id).maybeSingle(),
-      ]);
-      setRole(resolvedRole);
-      setProfile((profileRow as Profile | null) ?? null);
-      const typedStudent = (studentRow as StudentProfile | null) ?? null;
-      setStudent(typedStudent);
-      if (typedStudent?.accessibility && Object.keys(typedStudent.accessibility).length) {
-        hydrate(typedStudent.accessibility as Partial<Prefs>);
-      }
-      setLoading(false);
-    },
-    [hydrate],
-  );
+  const [stored, setStored] = useState<StoredAuth | null>(null);
 
   useEffect(() => {
-    let cancelled = false;
-    const { data: subscription } = supabase.auth.onAuthStateChange((event, nextSession) => {
-      if (cancelled) return;
-      setSession(nextSession);
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED" || event === "INITIAL_SESSION") {
-        void load(nextSession);
-      }
-    });
-    void supabase.auth.getSession().then(({ data }) => {
-      if (cancelled) return;
-      setSession(data.session);
-      void load(data.session);
-    });
-    return () => {
-      cancelled = true;
-      subscription.subscription.unsubscribe();
-    };
-  }, [load]);
+    const data = readStorage();
+    setStored(data);
+    setLoading(false);
+  }, []);
 
-  const refresh = useCallback(async () => {
-    const { data } = await supabase.auth.getSession();
-    await load(data.session);
-  }, [load]);
+  const login = useCallback(async (email: string, password: string, role: Role) => {
+    const names: Record<Role, string> = {
+      student: "Aarav",
+      parent: "Priya",
+      teacher: "Ms. Lakshmi",
+    };
+    const data: StoredAuth = {
+      isLoggedIn: true,
+      role,
+      name: names[role],
+      email,
+      language: "en",
+      age: role === "student" ? 8 : undefined,
+    };
+    writeStorage(data);
+    setStored(data);
+  }, []);
+
+  const signup = useCallback(
+    async (data: {
+      role: Role;
+      fullName: string;
+      email: string;
+      password: string;
+      age?: number;
+      language?: string;
+      institution?: string;
+    }) => {
+      const stored: StoredAuth = {
+        isLoggedIn: true,
+        role: data.role,
+        name: data.fullName,
+        email: data.email,
+        language: data.language ?? "en",
+        age: data.age,
+        institution: data.institution,
+      };
+      writeStorage(stored);
+      setStored(stored);
+    },
+    [],
+  );
+
+  const demoLogin = useCallback(async (demoUser: DemoUser) => {
+    const data: StoredAuth = {
+      isLoggedIn: true,
+      role: demoUser.role,
+      name: demoUser.name,
+      email: demoUser.email,
+      language: demoUser.language,
+      age: demoUser.age,
+      institution: demoUser.institution,
+    };
+    writeStorage(data);
+    setStored(data);
+  }, []);
+
+  const switchRole = useCallback(async (role: Role) => {
+    if (!stored) return;
+    const names: Record<Role, string> = {
+      student: "Aarav",
+      parent: "Priya",
+      teacher: "Ms. Lakshmi",
+    };
+    const updated: StoredAuth = {
+      ...stored,
+      role,
+      name: names[role],
+      age: role === "student" ? 8 : undefined,
+    };
+    writeStorage(updated);
+    setStored(updated);
+  }, [stored]);
 
   const signOut = useCallback(async () => {
-    await supabase.auth.signOut();
-    setRole(null);
-    setProfile(null);
-    setStudent(null);
-    await router.navigate({ to: "/login", replace: true });
+    writeStorage(null);
+    setStored(null);
+    await router.navigate({ to: "/", replace: true });
   }, [router]);
 
-  const value = useMemo(
-    () => ({
+  const refresh = useCallback(async () => {
+    const data = readStorage();
+    setStored(data);
+  }, []);
+
+  const value = useMemo<AuthContextValue>(() => {
+    const isLoggedIn = stored?.isLoggedIn ?? false;
+    const role = stored?.role ?? null;
+    const profile = stored ? buildProfile(stored) : null;
+    const student = stored && stored.role === "student" ? buildStudent(stored) : null;
+    return {
       loading,
-      session,
-      user: session?.user ?? null,
+      isLoggedIn,
       role,
       profile,
       student,
-      refresh,
+      login,
+      signup,
+      demoLogin,
+      switchRole,
       signOut,
-    }),
-    [loading, session, role, profile, student, refresh, signOut],
-  );
+      refresh,
+    };
+  }, [loading, stored, login, signup, demoLogin, switchRole, signOut, refresh]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -207,3 +259,26 @@ export function homePathForRole(role: Role | null): string {
   if (role === "teacher") return "/teacher";
   return "/student";
 }
+
+export const DEMO_USERS: Record<Role, DemoUser> = {
+  student: {
+    role: "student",
+    name: "Aarav",
+    email: "aarav@ableverse.demo",
+    language: "ml",
+    age: 8,
+  },
+  parent: {
+    role: "parent",
+    name: "Priya",
+    email: "priya@ableverse.demo",
+    language: "en",
+  },
+  teacher: {
+    role: "teacher",
+    name: "Ms. Lakshmi",
+    email: "lakshmi@ableverse.demo",
+    language: "en",
+    institution: "Bright Stars Academy",
+  },
+};

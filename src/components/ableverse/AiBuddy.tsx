@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
+import { useNavigate } from "@tanstack/react-router";
 import { Mic, MessageCircleHeart } from "lucide-react";
 import buddy from "@/assets/ai-buddy.png";
 import { PlayButton } from "./PlayButton";
 import { Reveal } from "./motion";
 
 export function AiBuddy() {
+  const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [listening, setListening] = useState(false);
 
@@ -59,7 +61,7 @@ export function AiBuddy() {
                   likes to play and gently adjusts every activity.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-4">
-                  <PlayButton tone="grape" size="lg">
+                  <PlayButton tone="grape" size="lg" onClick={() => void navigate({ to: "/login" })}>
                     <MessageCircleHeart className="size-5" aria-hidden="true" />
                     Talk to Me
                   </PlayButton>

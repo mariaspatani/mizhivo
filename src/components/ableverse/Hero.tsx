@@ -1,4 +1,5 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useNavigate } from "@tanstack/react-router";
 import { Rocket, Bot } from "lucide-react";
 import heroImage from "@/assets/hero-children.png";
 import { PlayButton } from "./PlayButton";
@@ -11,6 +12,7 @@ const badges = [
 ];
 
 export function Hero() {
+  const navigate = useNavigate();
   const reduced = useReducedMotion();
   const { scrollY } = useScroll();
   const y = useTransform(scrollY, [0, 600], [0, reduced ? 0 : 90]);
@@ -35,11 +37,11 @@ export function Hero() {
             therapists learn, grow and celebrate together.
           </p>
           <div className="mt-9 flex flex-wrap gap-4">
-            <PlayButton tone="sky" size="lg">
+            <PlayButton tone="sky" size="lg" onClick={() => void navigate({ to: "/login" })}>
               <Rocket className="size-5" aria-hidden="true" />
               Start Learning
             </PlayButton>
-            <PlayButton tone="glass" size="lg" onClick={() => document.querySelector("#buddy")?.scrollIntoView({ behavior: "smooth" })}>
+            <PlayButton tone="glass" size="lg" onClick={() => void navigate({ to: "/login" })}>
               <Bot className="size-5" aria-hidden="true" />
               Meet AI Buddy
             </PlayButton>

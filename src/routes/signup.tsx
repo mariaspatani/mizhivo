@@ -3,11 +3,19 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { AuthShell, Field, inputClass } from "@/components/app/AuthShell";
-import { supabase } from "@/integrations/supabase/client";
 import { homePathForRole, useAuth, type Role } from "@/lib/auth";
-import { SUPPORT_NEEDS } from "@/lib/catalog";
 import { LANGS } from "@/lib/speech";
 import { cn } from "@/lib/utils";
+import {
+  validateAge,
+  validateConfirmPassword,
+  validateEmail,
+  validateInstitution,
+  validateName,
+  validatePassword,
+  validateTerms,
+  type ValidationErrors,
+} from "@/utils/validators";
 
 export const Route = createFileRoute("/signup")({
   head: () => ({
@@ -30,62 +38,139 @@ export const Route = createFileRoute("/signup")({
   component: SignupPage,
 });
 
-const roles: { id: Role; label: string; emoji: string }[] = [
-  { id: "student", label: "Student", emoji: "🧒" },
-  { id: "parent", label: "Parent", emoji: "👨‍👩‍👧" },
-  { id: "teacher", label: "Teacher", emoji: "👩‍🏫" },
+const roles: {
+  id: Role;
+  label: string;
+  emoji: string;
+  description: string;
+  tone: string;
+  selectedTone: string;
+}[] = [
+  {
+    id: "student",
+    label: "Student",
+    emoji: "🧒",
+    description: "Learn, play and grow with Nova",
+    tone: "bg-sky/20 border-sky/40",
+    selectedTone: "bg-sky border-sky text-primary-foreground",
+  },
+  {
+    id: "parent",
+    label: "Parent",
+    emoji: "👨‍👩‍👧",
+    description: "Support your child's learning journey",
+    tone: "bg-mint/25 border-mint/40",
+    selectedTone: "bg-mint border-mint text-mint-foreground",
+  },
+  {
+    id: "teacher",
+    label: "Teacher",
+    emoji: "👩‍🏫",
+    description: "Tools for inclusive classrooms",
+    tone: "bg-grape/20 border-grape/40",
+    selectedTone: "bg-grape border-grape text-primary-foreground",
+  },
 ];
 
 function SignupPage() {
   const navigate = useNavigate();
-  const { session, role: sessionRole, loading } = useAuth();
+  const { isLoggedIn, role: authRole, loading, signup } = useAuth();
   const [role, setRole] = useState<Role>("student");
   const [fullName, setFullName] = useState("");
   const [age, setAge] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
   const [language, setLanguage] = useState("en");
   const [institution, setInstitution] = useState("");
-  const [needs, setNeeds] = useState<string[]>([]);
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [agreeTerms, setAgreeTerms] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [errors, setErrors] = useState<ValidationErrors>({});
+  const [touched, setTouched] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
-    if (!loading && session && sessionRole) {
-      void navigate({ to: homePathForRole(sessionRole), replace: true });
+    if (!loading && isLoggedIn && authRole) {
+      void navigate({ to: homePathForRole(authRole), replace: true });
     }
-  }, [loading, session, sessionRole, navigate]);
+  }, [loading, isLoggedIn, authRole, navigate]);
 
-  function toggleNeed(id: string) {
-    setNeeds((prev) => (prev.includes(id) ? prev.filter((n) => n !== id) : [...prev, id]));
+  function runValidation(): ValidationErrors {
+    const next: ValidationErrors = {};
+    const nameErr = validateName(
+      fullName,
+      role === "parent" ? "parent name" : role === "teacher" ? "teacher name" : "full name",
+    );
+    if (nameErr) next.fullName = nameErr;
+    if (role === "student") {
+      const ageErr = validateAge(age);
+      if (ageErr) next.age = ageErr;
+    }
+    if (role === "teacher") {
+      const instErr = validateInstitution(institution);
+      if (instErr) next.institution = instErr;
+    }
+    const emailErr = validateEmail(email);
+    if (emailErr) next.email = emailErr;
+    const passErr = validatePassword(password);
+    if (passErr) next.password = passErr;
+    const confirmErr = validateConfirmPassword(password, confirmPassword);
+    if (confirmErr) next.confirmPassword = confirmErr;
+    if (role === "student") {
+      const termsErr = validateTerms(agreeTerms);
+      if (termsErr) next.agreeTerms = termsErr;
+    }
+    return next;
+  }
+
+  useEffect(() => {
+    if (Object.keys(touched).length > 0) {
+      setErrors(runValidation());
+    }
+  }, [fullName, age, institution, email, password, confirmPassword, agreeTerms, role, touched]);
+
+  function touchField(name: string) {
+    setTouched((t) => ({ ...t, [name]: true }));
   }
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
-    setError(null);
-    setBusy(true);
-    const { error: signUpError } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: window.location.origin,
-        data: {
-          role,
-          full_name: fullName,
-          age: role === "student" ? Number(age) || null : null,
-          preferred_language: role === "student" ? language : "en",
-          support_needs: role === "student" ? needs : [],
-          institution: role === "teacher" ? institution : "",
-        },
-      },
+    const validationErrors = runValidation();
+    setErrors(validationErrors);
+    setTouched({
+      fullName: true,
+      age: true,
+      institution: true,
+      email: true,
+      password: true,
+      confirmPassword: true,
+      agreeTerms: true,
     });
-    setBusy(false);
-    if (signUpError) {
-      setError(signUpError.message);
+    if (Object.keys(validationErrors).length > 0) {
+      toast.error("Let's fix those fields first 🌈");
       return;
     }
-    toast.success("Account created! 🎉");
+    setBusy(true);
+    try {
+      await signup({
+        role,
+        fullName,
+        email,
+        password,
+        age: role === "student" ? Number(age) : undefined,
+        language: role === "student" ? language : undefined,
+        institution: role === "teacher" ? institution : undefined,
+      });
+      toast.success("Account created! 🎉 Welcome to AbleVerse!");
+      void navigate({ to: homePathForRole(role), replace: true });
+    } catch {
+      toast.error("Something went wrong. Try again! 🤗");
+    } finally {
+      setBusy(false);
+    }
   }
+
+  const buttonTone: "sky" | "mint" | "grape" =
+    role === "student" ? "sky" : role === "parent" ? "mint" : "grape";
 
   return (
     <AuthShell
@@ -100,35 +185,52 @@ function SignupPage() {
         </>
       }
     >
-      <div role="tablist" aria-label="Account type" className="mb-6 flex flex-wrap gap-2">
-        {roles.map((r) => (
-          <button
-            key={r.id}
-            type="button"
-            role="tab"
-            aria-selected={role === r.id}
-            onClick={() => setRole(r.id)}
-            className={cn(
-              "inline-flex min-h-13 items-center gap-2 rounded-full border-2 px-5 font-extrabold transition-colors",
-              role === r.id
-                ? "border-transparent bg-sky text-primary-foreground"
-                : "border-border bg-card text-foreground hover:bg-accent",
-            )}
-          >
-            <span aria-hidden="true">{r.emoji}</span>
-            {r.label}
-          </button>
-        ))}
+      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+        {roles.map((r) => {
+          const selected = role === r.id;
+          return (
+            <button
+              key={r.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => setRole(r.id)}
+              className={cn(
+                "rounded-[1.5rem] border-2 p-5 text-left transition-all",
+                selected
+                  ? `${r.selectedTone} -translate-y-1 shadow-lg`
+                  : `${r.tone} bg-card hover:-translate-y-0.5`,
+              )}
+            >
+              <span className="text-4xl" aria-hidden="true">
+                {r.emoji}
+              </span>
+              <h3 className="mt-3 font-display text-xl font-extrabold">{r.label}</h3>
+              <p className={cn("mt-1 text-sm font-bold", selected ? "opacity-90" : "text-muted-foreground")}>
+                {r.description}
+              </p>
+            </button>
+          );
+        })}
       </div>
 
       <form onSubmit={onSubmit} className="grid gap-5">
-        <Field label="Name">
+        <Field label={role === "parent" ? "Parent Name" : role === "teacher" ? "Teacher Name" : "Full Name"}>
           <input
-            required
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className={inputClass}
+            onBlur={() => touchField("fullName")}
+            placeholder={role === "student" ? "Aarav Krishnan" : role === "parent" ? "Priya Krishnan" : "Ms. Lakshmi"}
+            className={cn(
+              inputClass,
+              touched.fullName && errors.fullName && "border-coral focus-visible:border-coral",
+            )}
           />
+          {touched.fullName && errors.fullName ? (
+            <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
+              {errors.fullName}
+            </p>
+          ) : null}
         </Field>
 
         {role === "student" ? (
@@ -137,14 +239,24 @@ function SignupPage() {
               <input
                 type="number"
                 min={3}
-                max={19}
-                required
+                max={18}
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
-                className={inputClass}
+                onBlur={() => touchField("age")}
+                placeholder="8"
+                className={cn(
+                  inputClass,
+                  touched.age && errors.age && "border-coral focus-visible:border-coral",
+                )}
               />
+              {touched.age && errors.age ? (
+                <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
+                  {errors.age}
+                </p>
+              ) : null}
             </Field>
-            <Field label="Preferred language">
+
+            <Field label="Preferred Language">
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value)}
@@ -157,73 +269,111 @@ function SignupPage() {
                 ))}
               </select>
             </Field>
-            <fieldset>
-              <legend className="text-sm font-extrabold text-foreground">
-                Learning / support needs
-              </legend>
-              <div className="mt-2 flex flex-wrap gap-2">
-                {SUPPORT_NEEDS.map((n) => (
-                  <button
-                    key={n.id}
-                    type="button"
-                    aria-pressed={needs.includes(n.id)}
-                    onClick={() => toggleNeed(n.id)}
-                    className={cn(
-                      "inline-flex min-h-11 items-center gap-2 rounded-full border-2 px-4 text-sm font-bold transition-colors",
-                      needs.includes(n.id)
-                        ? "border-transparent bg-mint text-mint-foreground"
-                        : "border-border bg-card hover:bg-accent",
-                    )}
-                  >
-                    <span aria-hidden="true">{n.emoji}</span>
-                    {n.label}
-                  </button>
-                ))}
-              </div>
-            </fieldset>
           </>
         ) : null}
 
         {role === "teacher" ? (
           <Field label="Institution">
             <input
-              required
               value={institution}
               onChange={(e) => setInstitution(e.target.value)}
-              className={inputClass}
+              onBlur={() => touchField("institution")}
+              placeholder="Bright Stars Academy"
+              className={cn(
+                inputClass,
+                touched.institution && errors.institution && "border-coral focus-visible:border-coral",
+              )}
             />
+            {touched.institution && errors.institution ? (
+              <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
+                {errors.institution}
+              </p>
+            ) : null}
           </Field>
         ) : null}
 
         <Field label="Email">
           <input
             type="email"
-            required
             autoComplete="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className={inputClass}
+            onBlur={() => touchField("email")}
+            placeholder="you@example.com"
+            className={cn(
+              inputClass,
+              touched.email && errors.email && "border-coral focus-visible:border-coral",
+            )}
           />
+          {touched.email && errors.email ? (
+            <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
+              {errors.email}
+            </p>
+          ) : null}
         </Field>
-        <Field label="Password" hint="At least 6 characters">
+
+        <Field label="Password" hint="Minimum 8 characters">
           <input
             type="password"
-            required
-            minLength={6}
             autoComplete="new-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className={inputClass}
+            onBlur={() => touchField("password")}
+            placeholder="••••••••"
+            className={cn(
+              inputClass,
+              touched.password && errors.password && "border-coral focus-visible:border-coral",
+            )}
           />
+          {touched.password && errors.password ? (
+            <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
+              {errors.password}
+            </p>
+          ) : null}
         </Field>
 
-        {error ? (
-          <p role="alert" className="rounded-2xl bg-coral/20 px-4 py-3 text-sm font-bold">
-            {error}
+        <Field label="Confirm Password">
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            onBlur={() => touchField("confirmPassword")}
+            placeholder="••••••••"
+            className={cn(
+              inputClass,
+              touched.confirmPassword && errors.confirmPassword && "border-coral focus-visible:border-coral",
+            )}
+          />
+          {touched.confirmPassword && errors.confirmPassword ? (
+            <p role="alert" className="mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
+              {errors.confirmPassword}
+            </p>
+          ) : null}
+        </Field>
+
+        {role === "student" ? (
+          <label className="flex items-start gap-3 rounded-2xl bg-sun/15 px-4 py-3">
+            <input
+              type="checkbox"
+              checked={agreeTerms}
+              onChange={(e) => setAgreeTerms(e.target.checked)}
+              onBlur={() => touchField("agreeTerms")}
+              className="mt-1 size-5 rounded border-border accent-sky"
+            />
+            <span className="text-sm font-bold text-foreground">
+              I agree to the Terms of Service and Privacy Policy 📜
+            </span>
+          </label>
+        ) : null}
+        {touched.agreeTerms && errors.agreeTerms ? (
+          <p role="alert" className="-mt-2 rounded-2xl bg-coral/15 px-4 py-2 text-sm font-bold">
+            {errors.agreeTerms}
           </p>
         ) : null}
-        <PlayButton tone="sun" size="lg" type="submit" disabled={busy} className="w-full">
-          {busy ? "Creating account…" : "Create my account"}
+
+        <PlayButton tone={buttonTone} size="lg" type="submit" disabled={busy} className="w-full">
+          {busy ? "Creating account…" : `Create ${role[0]!.toUpperCase()}${role.slice(1)} Account`}
         </PlayButton>
       </form>
     </AuthShell>

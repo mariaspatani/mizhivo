@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
+import { useNavigate } from "@tanstack/react-router";
 import {
   Accessibility,
   Menu,
@@ -33,6 +34,7 @@ const toggles: Toggle[] = [
 ];
 
 export function Nav() {
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState(false);
   const [active, setActive] = useState<string[]>([]);
@@ -122,7 +124,7 @@ export function Nav() {
           >
             <Accessibility className="size-5" aria-hidden="true" />
           </button>
-          <PlayButton tone="sun" className="hidden min-h-11 px-6 text-sm sm:inline-flex">
+          <PlayButton tone="sun" className="hidden min-h-11 px-6 text-sm sm:inline-flex" onClick={() => void navigate({ to: "/login" })}>
             Start Learning
           </PlayButton>
           <button

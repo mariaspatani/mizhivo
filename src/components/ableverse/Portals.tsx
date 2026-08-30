@@ -1,4 +1,5 @@
 import { motion } from "framer-motion";
+import { useNavigate } from "@tanstack/react-router";
 import teacher from "@/assets/teacher.png";
 import therapist from "@/assets/therapist.png";
 import { PlayButton } from "./PlayButton";
@@ -34,6 +35,7 @@ const portals = [
 ];
 
 export function Portals() {
+  const navigate = useNavigate();
   return (
     <section id="portals" className="relative px-4 py-24">
       <div className="mx-auto max-w-6xl">
@@ -71,7 +73,7 @@ export function Portals() {
                     </li>
                   ))}
                 </ul>
-                <PlayButton tone={portal.button} className="mt-8">
+                <PlayButton tone={portal.button} className="mt-8" onClick={() => void navigate({ to: "/login" })}>
                   Open {portal.title.split(" ")[0]} Portal
                 </PlayButton>
               </motion.article>
