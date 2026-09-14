@@ -1,6 +1,6 @@
 # AbleVerse Spark
 
-Design a beautiful, modern, highly animated, child-friendly landing page for an AI-powered inclusive learning platform called "AbleVerse".
+# Design a beautiful, modern, highly animated, child-friendly landing page for an AI-powered inclusive learning platform called "AbleVerse".
 
 Theme:
 
