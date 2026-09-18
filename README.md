@@ -4,6 +4,8 @@
 
 Theme:
 
+
+
 The platform is designed for ALL specially-abled children including Autism, ADHD, Dyslexia, Down Syndrome, Speech Delay, Hearing Impairment, Visual Impairment and Physical Disabilities.
 
 The design should NOT look like a hospital or corporate website.
