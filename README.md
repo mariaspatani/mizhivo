@@ -10,7 +10,7 @@ The design should NOT look like a hospital or corporate website.
 
 Instead, it should feel like a magical learning world where every child feels welcomed, happy and safe.
 
-Overall Style:
+## Overall Style:
 
 • Colorful but elegant
 
