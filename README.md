@@ -2,7 +2,7 @@
 
 # Design a beautiful, modern, highly animated, child-friendly landing page for an AI-powered inclusive learning platform called "AbleVerse".
 
-Theme:
+# Theme:
 
 The platform is designed for ALL specially-abled children including Autism, ADHD, Dyslexia, Down Syndrome, Speech Delay, Hearing Impairment, Visual Impairment and Physical Disabilities.
 
@@ -39,7 +39,7 @@ Instead, it should feel like a magical learning world where every child feels we
 • Accessibility-first design
 
 
-Large colorful illustration showing children with different abilities learning together.
+# Large colorful illustration showing children with different abilities learning together.
 
 Include:
 
