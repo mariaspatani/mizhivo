@@ -1,0 +1,1 @@
+import{r as e}from"./useRouter-WerVnHPr.js";import{r as t}from"./AppShell-CC-FyF5H.js";import{t as n}from"./MessagesPanel-DggJGZEi.js";var r=e();function i(){return(0,r.jsxs)(`div`,{className:`grid gap-6`,children:[(0,r.jsx)(t,{emoji:`💬`,title:`Messages`,subtitle:`Coordinate with parents and colleagues.`}),(0,r.jsx)(n,{})]})}export{i as component};
