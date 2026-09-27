@@ -1,20 +1,22 @@
-type LovableErrorOptions = {
+type AbleVerseErrorOptions = {
   mechanism?: "manual" | "onerror" | "unhandledrejection" | "react_error_boundary";
   handled?: boolean;
   severity?: "error" | "warning" | "info";
 };
 
-type LovableEvents = {
+type AbleVerseErrorEvents = {
   captureException?: (
     error: unknown,
     context?: Record<string, unknown>,
-    options?: LovableErrorOptions,
+    options?: AbleVerseErrorOptions,
   ) => void;
 };
 
 declare global {
   interface Window {
-    __lovableEvents?: LovableEvents;
+    /** @internal editor preview hook — do not use directly */
+    __lovableEvents?: AbleVerseErrorEvents;
+    /** @internal editor preview hook — do not use directly */
     __lovableReportRuntimeError?: (payload: {
       message: string;
       stack?: string;
@@ -23,7 +25,7 @@ declare global {
   }
 }
 
-export function reportLovableError(error: unknown, context: Record<string, unknown> = {}) {
+export function reportError(error: unknown, context: Record<string, unknown> = {}) {
   if (typeof window === "undefined") return;
   window.__lovableEvents?.captureException?.(
     error,
@@ -38,11 +40,9 @@ export function reportLovableError(error: unknown, context: Record<string, unkno
       severity: "error",
     },
   );
-  // Prod React does not rethrow boundary-caught errors to window.onerror, so the
-  // editor's telemetry never sees them. Forward to lovable.js's reporting hook,
-  // which is present only inside the editor preview.
-  // Loaders and server fns commonly throw a raw Response; String(it) is the
-  // opaque "[object Response]", so pull out the status and URL instead.
+  // Forward to editor's runtime reporting hook (only active inside editor preview).
+  // React error boundaries don't re-throw to window.onerror, so this keeps the
+  // editor telemetry informed without affecting production users.
   const message =
     error instanceof Response
       ? `Response ${error.status}${error.url ? ` at ${error.url}` : ""}`
@@ -56,3 +56,6 @@ export function reportLovableError(error: unknown, context: Record<string, unkno
     filename: window.location.pathname,
   });
 }
+
+/** @deprecated use reportError instead */
+export const reportLovableError = reportError;

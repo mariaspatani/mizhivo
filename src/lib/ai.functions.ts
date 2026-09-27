@@ -47,7 +47,7 @@ function systemPrompt(channel: "student" | "parent", language: string, context: 
     .join("\n\n");
 }
 
-/** New multi-provider Lumi chat: tries Gemini → Groq → Lovable Gateway. */
+/** Multi-provider Lumi chat: tries Gemini → Groq → AI Gateway fallback. */
 export const chatWithLumi = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => ChatInput.parse(input))
@@ -67,13 +67,13 @@ export const chatWithLumi = createServerFn({ method: "POST" })
       return { ok: true as const, reply: groqResult.reply };
     }
 
-    // 3. Fall back to Lovable AI Gateway
+    // 3. Fall back to AI Gateway
     const apiKey = process.env["LOVABLE_API_KEY"];
     if (apiKey) {
       try {
-        const { createLovableAiGatewayProvider } = await import("./ai-gateway.server");
+        const { createAiGatewayProvider } = await import("./ai-gateway.server");
         const { streamText } = await import("ai");
-        const gateway = createLovableAiGatewayProvider(apiKey);
+        const gateway = createAiGatewayProvider(apiKey);
         const result = streamText({
           model: gateway("google/gemini-3.6-flash"),
           system: prompt,
@@ -82,7 +82,7 @@ export const chatWithLumi = createServerFn({ method: "POST" })
         const reply = await result.text;
         return { ok: true as const, reply };
       } catch (err) {
-        console.error("Lovable gateway fallback failed", err);
+        console.error("AI gateway fallback failed", err);
       }
     }
 
@@ -105,11 +105,11 @@ export const chatWithAi = createServerFn({ method: "POST" })
       };
     }
 
-    const { createLovableAiGatewayProvider } = await import("./ai-gateway.server");
+    const { createAiGatewayProvider } = await import("./ai-gateway.server");
     const { streamText } = await import("ai");
 
     try {
-      const gateway = createLovableAiGatewayProvider(apiKey);
+      const gateway = createAiGatewayProvider(apiKey);
       const result = streamText({
         model: gateway("google/gemini-3.6-flash"),
         system: systemPrompt(data.channel, data.language, data.learnerContext),

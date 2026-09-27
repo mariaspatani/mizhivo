@@ -1,10 +1,16 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-/** Lovable AI Gateway provider. Server-only: the key never reaches the browser. */
-export function createLovableAiGatewayProvider(apiKey: string) {
+/**
+ * AbleVerse AI Gateway provider (Gemini → Groq → this gateway as final fallback).
+ * Server-only: the API key is never sent to the browser.
+ */
+export function createAiGatewayProvider(apiKey: string) {
   return createOpenAICompatible({
-    name: "lovable-ai-gateway",
+    name: "ableverse-ai-gateway",
     baseURL: "https://ai.gateway.lovable.dev/v1",
     headers: { "Lovable-API-Key": apiKey },
   });
 }
+
+/** @deprecated use createAiGatewayProvider */
+export const createLovableAiGatewayProvider = createAiGatewayProvider;

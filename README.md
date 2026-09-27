@@ -29,7 +29,7 @@ Every child deserves to learn at their own pace, in their own way. AbleVerse mak
 | Database & Auth | [Supabase](https://supabase.com) |
 | AI (primary) | Google Gemini 1.5 Flash |
 | AI (fallback 1) | Groq — `llama-3.1-8b-instant` |
-| AI (fallback 2) | Lovable AI Gateway |
+| AI (fallback 2) | AbleVerse AI Gateway |
 | Voice TTS | ElevenLabs (English) + Browser Speech API (Malayalam) |
 | Voice STT | Web Speech API |
 | Styling | Tailwind CSS v4 |
@@ -144,7 +144,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### 🤖 Lumi AI (3-tier fallback)
 ```
-Request → Gemini 1.5 Flash (key 1 → key 2 → key 3) → Groq → Lovable Gateway
+Request → Gemini 1.5 Flash (key 1 → key 2 → key 3) → Groq → AI Gateway
 ```
 - System prompt personalised per child (name, age, language, interests, support needs)
 - Multilingual: English + Malayalam
@@ -230,8 +230,6 @@ ELEVENLABS_API_KEY=
 ---
 
 ## 🤝 Contributing
-
-This project is built with [Lovable](https://lovable.dev). Every change pushed to `main` syncs back into the Lovable editor.
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feat/your-feature`)
