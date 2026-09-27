@@ -1,32 +1,75 @@
-# Logs
-logs
+﻿# ─── Dependencies ─────────────────────────────────────────────────────────────
+node_modules/
+.pnp
+.pnp.js
+
+# ─── Build outputs ────────────────────────────────────────────────────────────
+dist/
+dist-ssr/
+build/
+.output/
+.vinxi/
+.nitro/
+.wrangler/
+
+# ─── TanStack / Nitro generated ───────────────────────────────────────────────
+.tanstack/
+routeTree.gen.ts
+
+# ─── Environment & secrets ────────────────────────────────────────────────────
+# Never commit real keys — use .env.local (git-ignored) locally
+.env
+.env.local
+.env.*.local
+.dev.vars
+
+# ─── Logs ─────────────────────────────────────────────────────────────────────
+logs/
 *.log
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+bun-debug.log*
 
-node_modules
-dist
-dist-ssr
-.output
-.vinxi
-.tanstack/**
-.nitro
-*.local
+# ─── Testing ──────────────────────────────────────────────────────────────────
+coverage/
+.nyc_output/
 
-# Wrangler / Cloudflare
-.wrangler/
-.dev.vars
+# ─── TypeScript ───────────────────────────────────────────────────────────────
+*.tsbuildinfo
 
-# Editor directories and files
+# ─── OS artifacts ─────────────────────────────────────────────────────────────
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# ─── Editors ──────────────────────────────────────────────────────────────────
 .vscode/*
 !.vscode/extensions.json
-.idea
-.DS_Store
+!.vscode/settings.json
+.idea/
 *.suo
 *.ntvs*
 *.njsproj
 *.sln
 *.sw?
+*.swp
+*.swo
+
+# ─── Package manager locks (keep only bun.lock for this project) ─────────────
+yarn.lock
+package-lock.json
+pnpm-lock.yaml
+
+# ─── Misc ─────────────────────────────────────────────────────────────────────
+*.local
+.cache/
+tmp/
+temp/
