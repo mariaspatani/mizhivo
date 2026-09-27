@@ -12,4 +12,9 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  // Switch Nitro preset to vercel so `vite build` emits .vercel/output/
+  // in Vercel's Build Output API v3 format — handles all SSR routes natively.
+  nitro: {
+    preset: "vercel",
+  },
 });
