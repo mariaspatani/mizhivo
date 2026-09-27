@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthShell, Field, inputClass } from "@/components/app/AuthShell";
 import { PlayButton } from "@/components/ableverse/PlayButton";
-import { DEMO_USERS, dashboardPathForRole, homePathForRole, useAuth, type Role } from "@/lib/auth";
+import { dashboardPathForRole, homePathForRole, useAuth, type Role } from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import {
   validateEmail,
@@ -18,7 +18,7 @@ export const Route = createFileRoute("/login")({
       {
         name: "description",
         content:
-          "Log in to AbleVerse to continue learning with Nova, your AI teacher, or to open the parent and teacher dashboards.",
+          "Log in to AbleVerse to continue learning with Lumi, your caring learning guide, or to open the parent and teacher dashboards.",
       },
       { property: "og:title", content: "Log in — AbleVerse" },
       { property: "og:description", content: "Continue your AbleVerse learning adventure." },
@@ -30,20 +30,14 @@ export const Route = createFileRoute("/login")({
 });
 
 const roles: { id: Role; label: string; emoji: string; tone: string }[] = [
-  { id: "student", label: "Student", emoji: "🧒", tone: "bg-sky" },
+  { id: "student", label: "Student", emoji: "👧", tone: "bg-sky" },
   { id: "parent", label: "Parent", emoji: "👨‍👩‍👧", tone: "bg-mint" },
   { id: "teacher", label: "Teacher", emoji: "👩‍🏫", tone: "bg-grape" },
 ];
 
-const demoRoles: { id: Role; label: string; emoji: string; tone: "sky" | "mint" | "grape" }[] = [
-  { id: "student", label: "Student Demo", emoji: "🧒", tone: "sky" },
-  { id: "parent", label: "Parent Demo", emoji: "👨‍👩‍👧", tone: "mint" },
-  { id: "teacher", label: "Teacher Demo", emoji: "👩‍🏫", tone: "grape" },
-];
-
 function LoginPage() {
   const navigate = useNavigate();
-  const { isLoggedIn, role: authRole, loading, signIn, demoLogin } = useAuth();
+  const { isLoggedIn, role: authRole, loading, signIn } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("student");
@@ -106,19 +100,6 @@ function LoginPage() {
     } catch (err) {
       const friendly = err instanceof Error ? err.message : "Something went wrong. Try again! 🤗";
       toast.error(friendly);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function handleDemoLogin(demoRole: Role) {
-    setBusy(true);
-    try {
-      await demoLogin(DEMO_USERS[demoRole]);
-      toast.success(`Welcome, ${DEMO_USERS[demoRole].name}! 🎉`);
-      void navigate({ to: dashboardPathForRole(demoRole), replace: true });
-    } catch {
-      toast.error("Something went wrong. Try again! 🤗");
     } finally {
       setBusy(false);
     }
@@ -199,7 +180,7 @@ function LoginPage() {
         </Field>
 
         <PlayButton tone="sky" size="lg" type="submit" disabled={busy} className="w-full">
-          {busy ? "Logging in…" : "Log in"}
+          {busy ? "Logging in…" : "Login"}
         </PlayButton>
 
         <Link
@@ -212,24 +193,22 @@ function LoginPage() {
 
       <div className="my-6 flex items-center gap-3">
         <div className="h-px flex-1 bg-border" aria-hidden="true" />
-        <span className="text-xs font-bold text-muted-foreground">or try a demo</span>
+        <span className="text-xs font-bold text-muted-foreground">or explore first</span>
         <div className="h-px flex-1 bg-border" aria-hidden="true" />
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-3">
-        {demoRoles.map((d) => (
-          <PlayButton
-            key={d.id}
-            tone={d.tone}
-            disabled={busy}
-            onClick={() => void handleDemoLogin(d.id)}
-            className="w-full"
-          >
-            <span aria-hidden="true">{d.emoji}</span>
-            {d.label}
-          </PlayButton>
-        ))}
-      </div>
+      <PlayButton
+        tone="sun"
+        size="lg"
+        className="w-full"
+        onClick={() => void navigate({ to: "/" })}
+      >
+        🌈 Explore AbleVerse as Guest
+      </PlayButton>
+
+      <p className="mt-4 rounded-2xl bg-sun/15 px-4 py-3 text-center text-sm font-bold text-foreground">
+        You&apos;re exploring AbleVerse as a Guest. Create an account anytime to save your learning journey.
+      </p>
     </AuthShell>
   );
 }

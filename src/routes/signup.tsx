@@ -50,7 +50,7 @@ const roles: {
     id: "student",
     label: "Student",
     emoji: "🧒",
-    description: "Learn, play and grow with Nova",
+    description: "Learn, play and grow with Lumi",
     tone: "bg-sky/20 border-sky/40",
     selectedTone: "bg-sky border-sky text-primary-foreground",
   },

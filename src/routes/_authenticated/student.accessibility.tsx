@@ -18,7 +18,7 @@ const TOGGLES: { key: keyof Prefs; label: string; hint: string; emoji: string }[
   { key: "reduceMotion", label: "Reduce motion", hint: "Calmer screen, less movement", emoji: "🧘" },
   { key: "colorblind", label: "Colour-blind friendly", hint: "Adjusted colour palette", emoji: "🎨" },
   { key: "keyboardNav", label: "Keyboard highlights", hint: "Big focus rings when tabbing", emoji: "⌨️" },
-  { key: "tts", label: "Read aloud", hint: "Nova speaks its replies", emoji: "🔊" },
+  { key: "tts", label: "Read aloud", hint: "Lumi speaks its replies", emoji: "🔊" },
   { key: "voiceInput", label: "Voice input", hint: "Show microphone buttons", emoji: "🎤" },
 ];
 

@@ -16,7 +16,23 @@ export const Route = createFileRoute("/_authenticated/student/onboarding")({
   component: OnboardingPage,
 });
 
-const STEPS = ["About you", "Language", "How you learn", "Interests", "Comfort"];
+// Step names as per the task spec
+const STEPS = ["Welcome", "Your Avatar", "Your Interests", "Accessibility", "Meet Lumi"];
+
+const AVATARS = [
+  { id: "🦁", label: "Lion" },
+  { id: "🐼", label: "Panda" },
+  { id: "🦊", label: "Fox" },
+  { id: "🐸", label: "Frog" },
+  { id: "🦋", label: "Butterfly" },
+  { id: "🐙", label: "Octopus" },
+  { id: "🦄", label: "Unicorn" },
+  { id: "🐉", label: "Dragon" },
+  { id: "🌟", label: "Star" },
+  { id: "🌈", label: "Rainbow" },
+  { id: "🍎", label: "Apple" },
+  { id: "🎨", label: "Artist" },
+];
 
 function Chip({
   on,
@@ -47,11 +63,21 @@ function OnboardingPage() {
   const { prefs, toggle, setPref } = usePrefs();
   const navigate = useNavigate();
   const [step, setStep] = useState(0);
+
+  // Step 0: Welcome — name, age, language
   const [name, setName] = useState(profile?.full_name ?? "");
   const [age, setAge] = useState(student?.age ? String(student.age) : "");
   const [language, setLanguage] = useState(student?.preferred_language ?? "en");
-  const [learning, setLearning] = useState<string[]>(student?.learning_preferences ?? []);
+
+  // Step 1: Avatar — stored in accessibility blob until DB gets a dedicated column
+  const [avatar, setAvatar] = useState<string>(
+    (student?.accessibility?.["avatar"] as string | undefined) ?? "🌈",
+  );
+
+  // Step 2: Interests (reuse INTERESTS catalog)
   const [interests, setInterests] = useState<string[]>(student?.interests ?? []);
+  const [learning, setLearning] = useState<string[]>(student?.learning_preferences ?? []);
+
   const [saving, setSaving] = useState(false);
 
   function toggleIn(list: string[], set: (v: string[]) => void, id: string) {
@@ -70,7 +96,8 @@ function OnboardingPage() {
           preferred_language: language,
           learning_preferences: learning,
           interests,
-          accessibility: prefs,
+          // avatar stored in localStorage via prefs until DB schema adds the column
+          accessibility: { ...prefs, avatar },
           onboarded: true,
         })
         .eq("user_id", student.user_id),
@@ -87,6 +114,7 @@ function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-3xl">
+      {/* Progress bar */}
       <p className="mb-3 text-sm font-extrabold text-primary">
         Step {step + 1} of {STEPS.length} — {STEPS[step]}
       </p>
@@ -98,15 +126,28 @@ function OnboardingPage() {
       </div>
 
       <Panel>
+
+        {/* STEP 0: Welcome — name, age, language */}
         {step === 0 ? (
           <div className="grid gap-5">
-            <h2 className="font-display text-2xl font-extrabold">Hello! What shall we call you?</h2>
+            <div className="flex items-center gap-3">
+              <img src="/lumi.png" alt="Lumi waving" className="size-14 drop-shadow" />
+              <div>
+                <h2 className="font-display text-2xl font-extrabold">Hello! Welcome to AbleVerse 🌈</h2>
+                <p className="text-sm font-semibold text-muted-foreground">Let's set up your learning space!</p>
+              </div>
+            </div>
             <label className="block">
-              <span className="text-sm font-extrabold">Your name</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} className={cn(inputClass, "mt-1.5")} />
+              <span className="text-sm font-extrabold">What shall we call you?</span>
+              <input
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                className={cn(inputClass, "mt-1.5")}
+                placeholder="Your name"
+              />
             </label>
             <label className="block">
-              <span className="text-sm font-extrabold">Your age</span>
+              <span className="text-sm font-extrabold">How old are you?</span>
               <input
                 type="number"
                 min={3}
@@ -114,65 +155,100 @@ function OnboardingPage() {
                 value={age}
                 onChange={(e) => setAge(e.target.value)}
                 className={cn(inputClass, "mt-1.5")}
+                placeholder="Your age"
               />
             </label>
+            <div>
+              <span className="text-sm font-extrabold">Which language feels best? 🌍</span>
+              <div className="mt-2 flex flex-wrap gap-3">
+                {LANGS.map((l) => (
+                  <Chip key={l.code} on={language === l.code} onClick={() => setLanguage(l.code)}>
+                    <span aria-hidden="true">{l.flag}</span>
+                    {l.label}
+                  </Chip>
+                ))}
+              </div>
+              <p className="mt-2 text-xs text-muted-foreground">More languages coming soon.</p>
+            </div>
           </div>
         ) : null}
 
+        {/* STEP 1: Avatar */}
         {step === 1 ? (
           <div className="grid gap-5">
-            <h2 className="font-display text-2xl font-extrabold">Which language feels best? 🌍</h2>
-            <div className="flex flex-wrap gap-3">
-              {LANGS.map((l) => (
-                <Chip key={l.code} on={language === l.code} onClick={() => setLanguage(l.code)}>
-                  <span aria-hidden="true">{l.flag}</span>
-                  {l.label}
-                </Chip>
-              ))}
-            </div>
-            <p className="text-sm text-muted-foreground">More languages are coming soon.</p>
-          </div>
-        ) : null}
-
-        {step === 2 ? (
-          <div className="grid gap-5">
-            <h2 className="font-display text-2xl font-extrabold">How do you like to learn?</h2>
-            <div className="flex flex-wrap gap-3">
-              {LEARNING_PREFERENCES.map((p) => (
-                <Chip
-                  key={p.id}
-                  on={learning.includes(p.id)}
-                  onClick={() => toggleIn(learning, setLearning, p.id)}
+            <h2 className="font-display text-2xl font-extrabold">Choose your avatar! 🎭</h2>
+            <p className="text-sm font-semibold text-muted-foreground">Pick the one that feels most like you.</p>
+            <div className="grid grid-cols-4 sm:grid-cols-6 gap-3">
+              {AVATARS.map((a) => (
+                <button
+                  key={a.id}
+                  type="button"
+                  aria-label={a.label}
+                  aria-pressed={avatar === a.id}
+                  onClick={() => setAvatar(a.id)}
+                  className={cn(
+                    "flex flex-col items-center gap-1 rounded-2xl p-3 text-4xl transition",
+                    avatar === a.id
+                      ? "bg-sky ring-4 ring-sky/40 scale-110"
+                      : "bg-card hover:bg-accent hover:scale-105",
+                  )}
                 >
-                  <span aria-hidden="true">{p.emoji}</span>
-                  {p.label}
-                </Chip>
+                  {a.id}
+                  <span className="text-xs font-bold text-muted-foreground">{a.label}</span>
+                </button>
               ))}
+            </div>
+            {avatar ? (
+              <p className="text-center text-lg font-extrabold text-foreground">
+                Your avatar: {avatar} — looking great!
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
+        {/* STEP 2: Interests + Learning style */}
+        {step === 2 ? (
+          <div className="grid gap-6">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold">What do you love? 💛</h2>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {INTERESTS.map((p) => (
+                  <Chip
+                    key={p.id}
+                    on={interests.includes(p.id)}
+                    onClick={() => toggleIn(interests, setInterests, p.id)}
+                  >
+                    <span aria-hidden="true">{p.emoji}</span>
+                    {p.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            <div>
+              <h2 className="font-display text-xl font-extrabold">How do you like to learn?</h2>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {LEARNING_PREFERENCES.map((p) => (
+                  <Chip
+                    key={p.id}
+                    on={learning.includes(p.id)}
+                    onClick={() => toggleIn(learning, setLearning, p.id)}
+                  >
+                    <span aria-hidden="true">{p.emoji}</span>
+                    {p.label}
+                  </Chip>
+                ))}
+              </div>
             </div>
           </div>
         ) : null}
 
+        {/* STEP 3: Accessibility preferences */}
         {step === 3 ? (
           <div className="grid gap-5">
-            <h2 className="font-display text-2xl font-extrabold">What do you love? 💛</h2>
-            <div className="flex flex-wrap gap-3">
-              {INTERESTS.map((p) => (
-                <Chip
-                  key={p.id}
-                  on={interests.includes(p.id)}
-                  onClick={() => toggleIn(interests, setInterests, p.id)}
-                >
-                  <span aria-hidden="true">{p.emoji}</span>
-                  {p.label}
-                </Chip>
-              ))}
-            </div>
-          </div>
-        ) : null}
-
-        {step === 4 ? (
-          <div className="grid gap-5">
-            <h2 className="font-display text-2xl font-extrabold">Make it comfy ♿</h2>
+            <h2 className="font-display text-2xl font-extrabold">Make it comfy for you ♿</h2>
+            <p className="text-sm font-semibold text-muted-foreground">
+              Turn on anything that helps you learn better. You can change these any time.
+            </p>
             <div className="flex flex-wrap gap-3">
               <Chip on={prefs.contrast} onClick={() => toggle("contrast")}>🎨 High contrast</Chip>
               <Chip on={prefs.reduceMotion} onClick={() => toggle("reduceMotion")}>🔇 Reduce motion</Chip>
@@ -196,19 +272,49 @@ function OnboardingPage() {
           </div>
         ) : null}
 
+        {/* STEP 4: Meet Lumi */}
+        {step === 4 ? (
+          <div className="grid gap-5 text-center">
+            <motion.img
+              src="/lumi.png"
+              alt="Lumi waving hello"
+              className="mx-auto size-36 drop-shadow-2xl"
+              animate={{ y: [0, -12, 0], rotate: [-2, 2, -2] }}
+              transition={{ duration: 5, repeat: Infinity, ease: "easeInOut" }}
+            />
+            <div>
+              <h2 className="font-display text-3xl font-extrabold text-foreground">
+                {name ? `Meet Lumi, ${name}! 🌈` : "Meet Lumi! 🌈"}
+              </h2>
+              <p className="mt-3 max-w-md mx-auto text-base font-semibold text-muted-foreground leading-relaxed">
+                Hi there! I'm Lumi — your friendly learning guide. ✨<br />
+                I'll read stories, explain lessons, celebrate your wins, and always cheer you on.<br />
+                Ready to start our adventure together?
+              </p>
+            </div>
+            <div className="mx-auto max-w-xs rounded-[1.5rem] bg-sky/15 p-4">
+              <p className="font-extrabold text-foreground">Your avatar: {avatar}</p>
+              <p className="text-sm font-semibold text-muted-foreground mt-1">
+                {interests.length ? `Interests: ${interests.slice(0, 3).join(", ")}` : "Ready to explore!"}
+              </p>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Navigation buttons */}
         <div className="mt-8 flex flex-wrap gap-3">
           {step > 0 ? (
             <PlayButton tone="glass" onClick={() => setStep((s) => s - 1)}>
-              Back
+              ← Back
             </PlayButton>
           ) : null}
           {step < STEPS.length - 1 ? (
             <PlayButton tone="sky" onClick={() => setStep((s) => s + 1)}>
-              Next
+              {step === STEPS.length - 2 ? "Almost there! →" : "Next →"}
             </PlayButton>
           ) : (
-            <PlayButton tone="mint" onClick={() => void finish()} disabled={saving}>
-              {saving ? "Saving…" : "Start learning 🎉"}
+            <PlayButton tone="mint" size="lg" onClick={() => void finish()} disabled={saving}>
+              {saving ? "Saving…" : "🎉 Start Learning!"}
             </PlayButton>
           )}
         </div>

@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as GuestRouteImport } from './routes/_guest'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
@@ -46,6 +47,7 @@ import { Route as AuthenticatedTeacherDashboardRouteImport } from './routes/_aut
 import { Route as AuthenticatedTeacherMessagesRouteImport } from './routes/_authenticated/teacher.messages'
 import { Route as AuthenticatedTeacherProgressRouteImport } from './routes/_authenticated/teacher.progress'
 import { Route as AuthenticatedTeacherStudentsRouteImport } from './routes/_authenticated/teacher.students'
+import { Route as GuestGuestDashboardRouteImport } from './routes/_guest/guest.dashboard'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -54,6 +56,10 @@ const IndexRoute = IndexRouteImport.update({
 } as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GuestRoute = GuestRouteImport.update({
+  id: '/_guest',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
@@ -259,6 +265,11 @@ const AuthenticatedTeacherStudentsRoute =
     path: '/students',
     getParentRoute: () => AuthenticatedTeacherRoute,
   } as any)
+const GuestGuestDashboardRoute = GuestGuestDashboardRouteImport.update({
+  id: '/guest/dashboard',
+  path: '/guest/dashboard',
+  getParentRoute: () => GuestRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -294,6 +305,7 @@ export interface FileRoutesByFullPath {
   '/teacher/messages': typeof AuthenticatedTeacherMessagesRoute
   '/teacher/progress': typeof AuthenticatedTeacherProgressRoute
   '/teacher/students': typeof AuthenticatedTeacherStudentsRoute
+  '/guest/dashboard': typeof GuestGuestDashboardRoute
   '/parent/': typeof AuthenticatedParentIndexRoute
   '/student/': typeof AuthenticatedStudentIndexRoute
   '/teacher/': typeof AuthenticatedTeacherIndexRoute
@@ -329,6 +341,7 @@ export interface FileRoutesByTo {
   '/teacher/messages': typeof AuthenticatedTeacherMessagesRoute
   '/teacher/progress': typeof AuthenticatedTeacherProgressRoute
   '/teacher/students': typeof AuthenticatedTeacherStudentsRoute
+  '/guest/dashboard': typeof GuestGuestDashboardRoute
   '/parent': typeof AuthenticatedParentIndexRoute
   '/student': typeof AuthenticatedStudentIndexRoute
   '/teacher': typeof AuthenticatedTeacherIndexRoute
@@ -337,6 +350,7 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_guest': typeof GuestRouteWithChildren
   '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -369,6 +383,7 @@ export interface FileRoutesById {
   '/_authenticated/teacher/messages': typeof AuthenticatedTeacherMessagesRoute
   '/_authenticated/teacher/progress': typeof AuthenticatedTeacherProgressRoute
   '/_authenticated/teacher/students': typeof AuthenticatedTeacherStudentsRoute
+  '/_guest/guest/dashboard': typeof GuestGuestDashboardRoute
   '/_authenticated/parent/': typeof AuthenticatedParentIndexRoute
   '/_authenticated/student/': typeof AuthenticatedStudentIndexRoute
   '/_authenticated/teacher/': typeof AuthenticatedTeacherIndexRoute
@@ -409,6 +424,7 @@ export interface FileRouteTypes {
     | '/teacher/messages'
     | '/teacher/progress'
     | '/teacher/students'
+    | '/guest/dashboard'
     | '/parent/'
     | '/student/'
     | '/teacher/'
@@ -444,6 +460,7 @@ export interface FileRouteTypes {
     | '/teacher/messages'
     | '/teacher/progress'
     | '/teacher/students'
+    | '/guest/dashboard'
     | '/parent'
     | '/student'
     | '/teacher'
@@ -451,6 +468,7 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/_guest'
     | '/forgot-password'
     | '/login'
     | '/reset-password'
@@ -483,6 +501,7 @@ export interface FileRouteTypes {
     | '/_authenticated/teacher/messages'
     | '/_authenticated/teacher/progress'
     | '/_authenticated/teacher/students'
+    | '/_guest/guest/dashboard'
     | '/_authenticated/parent/'
     | '/_authenticated/student/'
     | '/_authenticated/teacher/'
@@ -491,6 +510,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  GuestRoute: typeof GuestRouteWithChildren
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -511,6 +531,13 @@ declare module '@tanstack/react-router' {
       path: ''
       fullPath: '/'
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_guest': {
+      id: '/_guest'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof GuestRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/forgot-password': {
@@ -758,6 +785,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedTeacherStudentsRouteImport
       parentRoute: typeof AuthenticatedTeacherRoute
     }
+    '/_guest/guest/dashboard': {
+      id: '/_guest/guest/dashboard'
+      path: '/guest/dashboard'
+      fullPath: '/guest/dashboard'
+      preLoaderRoute: typeof GuestGuestDashboardRouteImport
+      parentRoute: typeof GuestRoute
+    }
   }
 }
 
@@ -861,9 +895,20 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
 const AuthenticatedRouteRouteWithChildren =
   AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
+interface GuestRouteChildren {
+  GuestGuestDashboardRoute: typeof GuestGuestDashboardRoute
+}
+
+const GuestRouteChildren: GuestRouteChildren = {
+  GuestGuestDashboardRoute: GuestGuestDashboardRoute,
+}
+
+const GuestRouteWithChildren = GuestRoute._addFileChildren(GuestRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  GuestRoute: GuestRouteWithChildren,
   ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   ResetPasswordRoute: ResetPasswordRoute,

@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
 const links = [
   { label: "Who We Support", href: "#support" },
   { label: "Learning Zones", href: "#zones" },
-  { label: "AI Buddy", href: "#buddy" },
+  { label: "Lumi", href: "#buddy" },
   { label: "Parents", href: "#parents" },
   { label: "Educators", href: "#portals" },
   { label: "FAQ", href: "#faq" },

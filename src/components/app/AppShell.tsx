@@ -28,7 +28,7 @@ export const STUDENT_NAV: NavItem[] = [
   { to: "/student", label: "Home", emoji: "🏠" },
   { to: "/student/materials", label: "Study", emoji: "📚" },
   { to: "/student/practice", label: "Practice", emoji: "🎮" },
-  { to: "/student/ai-teacher", label: "AI Teacher", emoji: "🤖" },
+  { to: "/student/ai-teacher", label: "Lumi", emoji: "🌈" },
   { to: "/student/progress", label: "Progress", emoji: "📊" },
   { to: "/student/achievements", label: "Profile", emoji: "👤" },
 ];
@@ -37,7 +37,7 @@ export const PARENT_NAV: NavItem[] = [
   { to: "/parent", label: "Dashboard", emoji: "🏠" },
   { to: "/parent/children", label: "Children", emoji: "🔗" },
   { to: "/parent/reports", label: "Reports", emoji: "📄" },
-  { to: "/parent/ai-assistant", label: "AI Assistant", emoji: "🤖" },
+  { to: "/parent/ai-assistant", label: "Lumi Assistant", emoji: "🌈" },
   { to: "/parent/progress", label: "Settings", emoji: "⚙️" },
 ];
 
@@ -105,7 +105,7 @@ function UserAvatar() {
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="px-2 py-1 text-xs font-extrabold uppercase tracking-wider text-muted-foreground">
-          Switch Role (Demo)
+          Switch Role
         </DropdownMenuLabel>
         <DropdownMenuItem
           className="rounded-2xl font-bold"

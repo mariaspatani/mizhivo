@@ -16,6 +16,120 @@ export const Route = createFileRoute("/_authenticated/student/progress")({
   component: Progress,
 });
 
+/** SVG weekly bar chart */
+function WeeklyBarChart({ week }: { week: { day: string; activities: number; accuracy: number }[] }) {
+  const maxVal = Math.max(...week.map((d) => d.activities), 1);
+  const chartH = 120;
+  const barW = 32;
+  const gap = 12;
+  const totalW = week.length * (barW + gap);
+
+  return (
+    <svg
+      viewBox={`0 0 ${totalW} ${chartH + 30}`}
+      aria-label="Weekly activity bar chart"
+      role="img"
+      className="w-full max-w-sm mx-auto"
+    >
+      {week.map((d, i) => {
+        const x = i * (barW + gap);
+        const barH = Math.max(4, Math.round((d.activities / maxVal) * chartH));
+        const y = chartH - barH;
+        return (
+          <g key={d.day}>
+            <rect
+              x={x}
+              y={y}
+              width={barW}
+              height={barH}
+              rx={8}
+              fill="var(--sky)"
+              opacity={d.activities ? 1 : 0.25}
+            />
+            <text
+              x={x + barW / 2}
+              y={chartH + 14}
+              textAnchor="middle"
+              fontSize={10}
+              fontWeight={700}
+              fill="var(--muted-foreground)"
+            >
+              {d.day}
+            </text>
+            {d.activities > 0 ? (
+              <text
+                x={x + barW / 2}
+                y={y - 4}
+                textAnchor="middle"
+                fontSize={9}
+                fontWeight={700}
+                fill="var(--foreground)"
+              >
+                {d.activities}
+              </text>
+            ) : null}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+/** SVG ring for a single skill */
+function SkillRing({
+  value,
+  label,
+  emoji,
+  color,
+}: {
+  value: number;
+  label: string;
+  emoji: string;
+  color: string;
+}) {
+  const r = 38;
+  const cx = 48;
+  const cy = 48;
+  const circumference = 2 * Math.PI * r;
+  const dash = (value / 100) * circumference;
+
+  return (
+    <div className="flex flex-col items-center gap-2">
+      <svg viewBox="0 0 96 96" className="size-20" aria-hidden="true">
+        {/* Track */}
+        <circle cx={cx} cy={cy} r={r} fill="none" stroke="var(--muted)" strokeWidth={10} />
+        {/* Progress */}
+        <circle
+          cx={cx}
+          cy={cy}
+          r={r}
+          fill="none"
+          stroke={color}
+          strokeWidth={10}
+          strokeDasharray={`${dash} ${circumference}`}
+          strokeLinecap="round"
+          transform={`rotate(-90 ${cx} ${cy})`}
+        />
+        <text x={cx} y={cy - 4} textAnchor="middle" fontSize={14} fontWeight={800} fill="var(--foreground)">
+          {emoji}
+        </text>
+        <text x={cx} y={cy + 13} textAnchor="middle" fontSize={11} fontWeight={700} fill="var(--foreground)">
+          {value}%
+        </text>
+      </svg>
+      <p className="text-xs font-extrabold text-center text-foreground">{label}</p>
+    </div>
+  );
+}
+
+const RING_COLORS = [
+  "var(--sky)",
+  "var(--mint)",
+  "var(--sun)",
+  "var(--grape)",
+  "var(--coral)",
+];
+
 function Progress() {
   const { student } = useAuth();
   const studentId = student?.user_id;
@@ -42,6 +156,7 @@ function Progress() {
     <div className="grid gap-6">
       <PageHeader emoji="📊" title="My progress" subtitle="Look how much you have grown!" />
 
+      {/* Stat cards */}
       <div className="grid gap-4 sm:grid-cols-4">
         {[
           { label: "Activities", value: practice.length, emoji: "🎯" },
@@ -59,6 +174,25 @@ function Progress() {
         ))}
       </div>
 
+      {/* Skill rings */}
+      {skills.length > 0 ? (
+        <Panel>
+          <h2 className="font-display text-xl font-extrabold mb-5">Skills overview</h2>
+          <div className="flex flex-wrap justify-center gap-6">
+            {skills.slice(0, 5).map((s, i) => (
+              <SkillRing
+                key={s.skill}
+                value={s.samples ? s.value : 0}
+                label={s.skill}
+                emoji={["📖", "🔢", "✏️", "🎨", "🎵"][i % 5]!}
+                color={RING_COLORS[i % RING_COLORS.length]!}
+              />
+            ))}
+          </div>
+        </Panel>
+      ) : null}
+
+      {/* Skill bars (detailed) */}
       <Panel>
         <h2 className="font-display text-xl font-extrabold">Skill areas</h2>
         <ul className="mt-4 grid gap-3">
@@ -70,7 +204,7 @@ function Progress() {
               </div>
               <div className="mt-1 h-4 overflow-hidden rounded-full bg-card">
                 <div
-                  className="h-full rounded-full bg-[image:var(--gradient-cool)]"
+                  className="h-full rounded-full bg-[image:var(--gradient-cool)] transition-all duration-700"
                   style={{ width: `${s.value}%` }}
                 />
               </div>
@@ -79,23 +213,13 @@ function Progress() {
         </ul>
       </Panel>
 
+      {/* Weekly SVG bar chart */}
       <Panel>
-        <h2 className="font-display text-xl font-extrabold">This week</h2>
-        <div className="mt-5 flex items-end gap-3">
-          {week.map((d) => (
-            <div key={d.day} className="flex flex-1 flex-col items-center gap-2">
-              <div
-                className="w-full rounded-t-xl bg-sky"
-                style={{ height: `${Math.max(6, d.accuracy)}px` }}
-                aria-hidden="true"
-              />
-              <span className="text-sm font-bold text-muted-foreground">{d.day}</span>
-              <span className="text-xs font-bold">{d.activities}</span>
-            </div>
-          ))}
-        </div>
+        <h2 className="font-display text-xl font-extrabold mb-4">This week's activity</h2>
+        <WeeklyBarChart week={week} />
       </Panel>
 
+      {/* Best / Focus */}
       <div className="grid gap-4 lg:grid-cols-2">
         <Panel className="bg-mint/25">
           <h2 className="font-display text-xl font-extrabold">You are strong at 💪</h2>
@@ -106,7 +230,7 @@ function Progress() {
         <Panel className="bg-sun/25">
           <h2 className="font-display text-xl font-extrabold">Next we practise 🌱</h2>
           <p className="mt-2 font-bold">
-            {focus.length ? focus.map((b) => `${b.skill} (${b.value}%)`).join(", ") : "Nova will suggest something soon."}
+            {focus.length ? focus.map((b) => `${b.skill} (${b.value}%)`).join(", ") : "Lumi will suggest something soon."}
           </p>
         </Panel>
       </div>

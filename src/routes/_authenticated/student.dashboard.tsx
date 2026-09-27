@@ -46,8 +46,8 @@ const studentCards: {
   },
   {
     to: "/student/ai-teacher",
-    emoji: "🤖",
-    title: "AI Teacher Nova",
+    emoji: "🌈",
+    title: "Lumi",
     subtitle: "Chat, learn and ask anything",
     tone: "bg-grape/15",
     hoverTone: "hover:bg-grape/25",
@@ -105,7 +105,7 @@ function StudentDashboard() {
                 Hi {firstName}! Ready for today&apos;s adventure?
               </h1>
               <p className="mt-3 max-w-xl text-lg text-muted-foreground">
-                Nova has a fun plan ready. Pick a zone below and let&apos;s start exploring!
+                Lumi has a fun plan ready. Pick a zone below and let&apos;s start exploring!
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -131,7 +131,7 @@ function StudentDashboard() {
           </div>
           <div className="mt-6 flex flex-wrap gap-3">
             <Link to="/student/ai-teacher" className={playButtonVariants({ tone: "grape" })}>
-              🤖 Talk to Nova
+              🌈 Chat with Lumi
             </Link>
             <Link to="/student/practice" className={playButtonVariants({ tone: "mint" })}>
               🎯 Start practicing

@@ -35,7 +35,7 @@ const faqs = [
   {
     emoji: "💛",
     q: "How much does it cost?",
-    a: "Story Forest, Letter Garden and AI Buddy basics are always free. Family plans add therapy tools, reports and unlimited zones.",
+    a: "Story Forest, Letter Garden and Lumi basics are always free. Family plans add therapy tools, reports and unlimited zones.",
   },
 ];
 
@@ -46,7 +46,7 @@ export function Faq() {
         <SectionHeading
           eyebrow="Questions"
           title="Everything you might wonder"
-          subtitle="And if something is missing, AI Buddy or our team will happily answer."
+          subtitle="And if something is missing, Lumi or our team will happily answer."
         />
         <Reveal>
           <Accordion type="single" collapsible className="grid gap-5">

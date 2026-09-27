@@ -1,5 +1,7 @@
 /** Browser Text-to-Speech and Speech Recognition helpers with graceful fallbacks. */
 
+import { ttsWithElevenLabs } from "./speech.server";
+
 export type Lang = "en" | "ml";
 
 export const LANGS: { code: Lang; label: string; flag: string; bcp47: string }[] = [
@@ -15,7 +17,7 @@ export function ttsSupported(): boolean {
   return typeof window !== "undefined" && "speechSynthesis" in window;
 }
 
-export function speak(text: string, lang: Lang | string = "en") {
+function speakBrowser(text: string, lang: Lang | string = "en") {
   if (!ttsSupported() || !text.trim()) return;
   const synth = window.speechSynthesis;
   synth.cancel();
@@ -28,6 +30,39 @@ export function speak(text: string, lang: Lang | string = "en") {
     synth.getVoices().find((v) => v.lang.startsWith(target.slice(0, 2)));
   if (voice) utter.voice = voice;
   synth.speak(utter);
+}
+
+/**
+ * Try ElevenLabs for English; fall back to browser speech synthesis.
+ * Returns a Promise that resolves when audio starts playing (or immediately
+ * on fallback).
+ */
+export async function speakWithElevenLabs(text: string, language: string): Promise<boolean> {
+  if (!text.trim()) return false;
+  try {
+    const result = await ttsWithElevenLabs({ data: { text, language } });
+    if (result.ok && result.audioDataUri) {
+      const audio = new Audio(result.audioDataUri);
+      audio.play();
+      return true;
+    }
+  } catch {
+    // fall through to browser TTS
+  }
+  speakBrowser(text, language);
+  return false;
+}
+
+/**
+ * Speaks text using ElevenLabs for English, browser TTS for other languages.
+ * Fire-and-forget wrapper (does not await).
+ */
+export function speak(text: string, lang: Lang | string = "en") {
+  if (lang === "en") {
+    void speakWithElevenLabs(text, "en");
+  } else {
+    speakBrowser(text, lang);
+  }
 }
 
 export function stopSpeaking() {

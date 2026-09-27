@@ -69,10 +69,10 @@ export function Footer() {
             </nav>
           </div>
           <p className="mt-10 text-center font-display text-xl font-extrabold sm:text-2xl">
-            Made with ❤️ to celebrate every child&apos;s unique abilities.
+            Made with 💜 by AbleVerse and Lumi — celebrating every child&apos;s unique abilities.
           </p>
           <p className="mt-3 text-center text-sm text-muted-foreground">
-            🌳 🌲 ☁️ AbleVerse — an inclusive learning world for all.
+            🌈 🌳 ☁️ AbleVerse — an inclusive learning world for all.
           </p>
         </div>
       </div>

@@ -60,7 +60,7 @@ function Pronunciation() {
   return (
     <div className="grid gap-6">
       <Confetti show={(score ?? 0) >= 85} />
-      <PageHeader emoji="🎤" title="Pronunciation practice" subtitle="Listen, then say the word out loud. Nova always cheers for you!" />
+      <PageHeader emoji="🎤" title="Pronunciation practice" subtitle="Listen, then say the word out loud. Lumi always cheers for you!" />
 
       <Panel className="text-center">
         <p className="font-bold text-muted-foreground">

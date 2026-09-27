@@ -109,7 +109,7 @@ function Assessments() {
             <div className="text-center">
               <p className="font-display text-5xl font-extrabold">{percent}%</p>
               <p className="mt-3 text-lg font-bold text-muted-foreground">
-                Nova will use this to plan your practice. 🌈
+                Lumi will use this to plan your practice. 🌈
               </p>
               <PlayButton
                 tone="sky"
@@ -131,7 +131,7 @@ function Assessments() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader emoji="📝" title="Assessments" subtitle="A short check so Nova knows how to help you." />
+      <PageHeader emoji="📝" title="Assessments" subtitle="A short check so Lumi knows how to help you." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {assessments.map((a) => (
           <button

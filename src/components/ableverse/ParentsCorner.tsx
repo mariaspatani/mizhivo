@@ -5,7 +5,7 @@ import { Reveal, SectionHeading } from "./motion";
 const cards = [
   { emoji: "📊", title: "Child Progress", note: "Daily learning progress in bright, easy circles.", tone: "bg-sky/15" },
   { emoji: "📅", title: "Daily Routine", note: "A visual schedule for study, play, therapy and sleep.", tone: "bg-mint/25" },
-  { emoji: "🤖", title: "AI Parent Assistant", note: "Ask anything about development, get kind guidance.", tone: "bg-grape/20" },
+  { emoji: "🌼", title: "Lumi for Parents", note: "Ask Lumi anything about learning, emotions, routines and daily parenting questions.", tone: "bg-grape/20" },
   { emoji: "📚", title: "Resource Library", note: "Articles, videos, activities and printable guides.", tone: "bg-sun/25" },
   { emoji: "👩‍⚕️", title: "Therapist Connect", note: "Book sessions and chat with professionals.", tone: "bg-coral/20" },
   { emoji: "💬", title: "Parent Community", note: "Share stories and cheer each other on.", tone: "bg-sky/15" },

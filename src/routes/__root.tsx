@@ -76,21 +76,25 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AbleVerse — Inclusive AI Learning for Every Child" },
+      { title: "AbleVerse 🌈 | Every Child Shines" },
       {
         name: "description",
-        content:
-          "AbleVerse is an AI-powered inclusive learning world where children of every ability learn, grow and celebrate with parents, teachers and therapists.",
+        content: "Inclusive AI Learning Companion for Every Ability.",
       },
       { name: "author", content: "AbleVerse" },
-      { property: "og:title", content: "AbleVerse — Every Ability Matters" },
+      { property: "og:title", content: "AbleVerse 🌈 | Every Child Shines" },
       {
         property: "og:description",
-        content:
-          "A magical AI-powered learning world for children with autism, ADHD, dyslexia and more.",
+        content: "Inclusive AI Learning Companion for Every Ability.",
       },
       { property: "og:type", content: "website" },
+      { property: "og:site_name", content: "AbleVerse" },
       { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:title", content: "AbleVerse 🌈 | Every Child Shines" },
+      {
+        name: "twitter:description",
+        content: "Inclusive AI Learning Companion for Every Ability.",
+      },
     ],
     links: [
       {

@@ -1,6 +1,6 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
-import { Rocket, Bot } from "lucide-react";
+import { Rocket } from "lucide-react";
 import heroImage from "@/assets/hero-children.png";
 import { PlayButton } from "./PlayButton";
 
@@ -42,8 +42,8 @@ export function Hero() {
               Start Learning
             </PlayButton>
             <PlayButton tone="glass" size="lg" onClick={() => void navigate({ to: "/login" })}>
-              <Bot className="size-5" aria-hidden="true" />
-              Meet AI Buddy
+              <span aria-hidden="true">🌈</span>
+              Meet Lumi 🌈
             </PlayButton>
           </div>
           <ul className="mt-10 flex flex-wrap gap-3">

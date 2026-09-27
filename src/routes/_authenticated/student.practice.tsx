@@ -174,10 +174,10 @@ function Practice() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader emoji="🎯" title="Practice centre" subtitle="Nova picks activities that help you most." />
+      <PageHeader emoji="🎯" title="Practice centre" subtitle="Lumi picks activities that help you most." />
       {recommended.length ? (
         <Panel className="bg-sun/25">
-          <h2 className="font-display text-xl font-extrabold">Nova recommends 🌟</h2>
+          <h2 className="font-display text-xl font-extrabold">Lumi recommends 🌟</h2>
           <p className="mt-1 font-bold">Let&apos;s strengthen: {recommended.join(", ")}</p>
         </Panel>
       ) : null}

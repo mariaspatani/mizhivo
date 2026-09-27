@@ -97,7 +97,7 @@ function ParentAssistant() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader emoji="🤖" title="AI parent assistant" subtitle="Grounded in your child's real learning data." />
+      <PageHeader emoji="🌼" title="Lumi for Parents 🌼" subtitle="Ask Lumi about learning, emotions, routines, therapy guidance, behaviour support, school tips, and daily parenting questions." />
 
       <Panel className="flex h-[60vh] flex-col gap-4">
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">

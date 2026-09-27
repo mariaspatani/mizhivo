@@ -39,8 +39,8 @@ const parentCards: {
   },
   {
     to: "/parent/ai-assistant",
-    emoji: "🤖",
-    title: "AI Parent Assistant",
+    emoji: "🌼",
+    title: "Lumi for Parents",
     subtitle: "Kind guidance for every question",
     tone: "bg-grape/15",
   },

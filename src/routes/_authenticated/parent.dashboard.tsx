@@ -447,7 +447,7 @@ function LinkedChildPanel({
   }
 
   const missions = [
-    { icon: "📖", title: "Read 3 pages", desc: "Story time with Nova" },
+    { icon: "📖", title: "Read 3 pages", desc: "Story time with Lumi" },
     { icon: "🎯", title: "Practice a game", desc: "5 minutes of fun focus" },
     { icon: "🗣️", title: "Pronounce 5 words", desc: "Say it loud and proud" },
   ];
@@ -733,8 +733,8 @@ const parentCards: {
   },
   {
     to: "/parent/ai-assistant",
-    emoji: "🤖",
-    title: "AI Parent Assistant",
+    emoji: "🌼",
+    title: "Lumi for Parents",
     subtitle: "Kind guidance for every question",
     tone: "bg-grape/15",
   },

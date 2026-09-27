@@ -2,11 +2,10 @@ import { useState } from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
 import { Mic, MessageCircleHeart } from "lucide-react";
-import buddy from "@/assets/ai-buddy.png";
 import { PlayButton } from "./PlayButton";
 import { Reveal } from "./motion";
 
-export function AiBuddy() {
+export function LumiTeacher() {
   const navigate = useNavigate();
   const reduced = useReducedMotion();
   const [listening, setListening] = useState(false);
@@ -20,8 +19,8 @@ export function AiBuddy() {
             <div className="relative grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr]">
               <div className="relative mx-auto w-64 sm:w-80">
                 <motion.img
-                  src={buddy}
-                  alt="Nova, the friendly AbleVerse AI robot mascot, waving hello"
+                  src="/lumi.png"
+                  alt="Lumi, the friendly AbleVerse learning guide, waving hello"
                   width={1024}
                   height={1024}
                   loading="lazy"
@@ -43,7 +42,7 @@ export function AiBuddy() {
 
               <div>
                 <span className="glass inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-primary">
-                  <span aria-hidden="true">🤖</span> Meet AI Buddy
+                  <span aria-hidden="true">🌈</span> Meet Lumi
                 </span>
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}
@@ -53,17 +52,16 @@ export function AiBuddy() {
                   className="relative mt-6 rounded-[1.5rem] rounded-bl-md bg-card p-6 shadow-[var(--shadow-soft)]"
                 >
                   <p className="font-display text-2xl font-extrabold text-foreground sm:text-3xl">
-                    “Hello! Ready for today&apos;s adventure?”
+                    "Hi! I&apos;m Lumi 🌈 Your friendly learning guide. Let&apos;s learn together at your own pace."
                   </p>
                 </motion.div>
                 <p className="mt-6 max-w-lg text-lg text-muted-foreground">
-                  Nova listens, reads aloud, signs along and never rushes. It learns how each child
-                  likes to play and gently adjusts every activity.
+                  Lumi reads stories aloud, explains lessons with pictures and voice, helps you practise, celebrates your progress, and speaks in the language you&apos;re most comfortable with.
                 </p>
                 <div className="mt-8 flex flex-wrap items-center gap-4">
                   <PlayButton tone="grape" size="lg" onClick={() => void navigate({ to: "/login" })}>
                     <MessageCircleHeart className="size-5" aria-hidden="true" />
-                    Talk to Me
+                    💜 Chat with Lumi
                   </PlayButton>
                   <PlayButton
                     tone="mint"
@@ -77,12 +75,12 @@ export function AiBuddy() {
                         <span className="absolute size-5 animate-pulse-ring rounded-full bg-mint-foreground/40" />
                       ) : null}
                     </span>
-                    {listening ? "Listening…" : "Start Voice Assistant"}
+                    {listening ? "Listening…" : "🎤 Talk with Lumi"}
                   </PlayButton>
                 </div>
                 {listening ? (
                   <div className="mt-6 flex items-end gap-1.5" aria-live="polite">
-                    <span className="sr-only">Voice assistant is listening</span>
+                    <span className="sr-only">Lumi is listening</span>
                     {Array.from({ length: 14 }).map((_, i) => (
                       <motion.span
                         key={i}

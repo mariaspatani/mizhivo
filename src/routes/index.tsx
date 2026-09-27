@@ -4,7 +4,7 @@ import { Nav } from "@/components/ableverse/Nav";
 import { Hero } from "@/components/ableverse/Hero";
 import { Support } from "@/components/ableverse/Support";
 import { Zones } from "@/components/ableverse/Zones";
-import { AiBuddy } from "@/components/ableverse/AiBuddy";
+import { LumiTeacher } from "@/components/ableverse/AiBuddy";
 import { ParentsCorner } from "@/components/ableverse/ParentsCorner";
 import { Portals } from "@/components/ableverse/Portals";
 import { Rewards } from "@/components/ableverse/Rewards";
@@ -49,7 +49,7 @@ function Index() {
         <Hero />
         <Support />
         <Zones />
-        <AiBuddy />
+        <LumiTeacher />
         <ParentsCorner />
         <Portals />
         <Rewards />
