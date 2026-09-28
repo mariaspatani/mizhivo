@@ -226,7 +226,6 @@ GROQ_API_KEY=
 # ElevenLabs (voice — optional)
 ELEVENLABS_API_KEY=
 ```
-
 ---
 
 ## 🤝 Contributing
