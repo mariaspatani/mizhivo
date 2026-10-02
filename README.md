@@ -4,6 +4,7 @@
 
 AbleVerse is a full-stack, AI-powered inclusive learning platform built for children with autism, ADHD, dyslexia, Down syndrome, speech delay, hearing impairment, visual impairment, cerebral palsy, and other learning or developmental differences.
 
+
 Every child deserves to learn at their own pace, in their own way. AbleVerse makes that possible.
 
 ---
