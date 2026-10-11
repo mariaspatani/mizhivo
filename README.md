@@ -22,7 +22,6 @@ Every child deserves to learn at their own pace, in their own way. AbleVerse mak
 ---
 
 
-
 ## 🚀 Tech Stack
 
 | Layer | Technology |
