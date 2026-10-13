@@ -9,6 +9,7 @@ Every child deserves to learn at their own pace, in their own way. AbleVerse mak
 
 ---
 
+
 ## ✨ Meet Lumi
 
 **Lumi** is AbleVerse's warm, encouraging AI learning companion — not a robot, but a caring human-like teacher who:
