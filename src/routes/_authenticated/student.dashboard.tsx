@@ -156,7 +156,7 @@ function StudentDashboard() {
 
   return (
     <div className="grid gap-6">
-      <Panel className="relative overflow-hidden bg-[image:var(--gradient-fresh)]">
+      <Panel className="relative overflow-x-clip bg-[image:var(--gradient-fresh)]">
         <div className="absolute -top-20 -right-12 size-56 rounded-full bg-white/40 blur-3xl" aria-hidden="true" />
         <div className="absolute -bottom-24 -left-10 size-60 rounded-full bg-sky/30 blur-3xl" aria-hidden="true" />
         <div className="relative">

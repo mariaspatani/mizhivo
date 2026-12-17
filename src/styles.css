@@ -309,6 +309,12 @@
     border-color: var(--color-border);
   }
 
+  html,
+  body {
+    min-height: 100%;
+    overflow-x: clip;
+  }
+
   body {
     background-color: var(--color-background);
     color: var(--color-foreground);

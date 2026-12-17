@@ -15,7 +15,7 @@ export function AuthShell({
   footer?: ReactNode;
 }) {
   return (
-    <div className="relative min-h-dvh overflow-x-hidden px-4 py-10">
+    <div className="relative min-h-screen overflow-x-clip px-4 py-10">
       <Ambience />
       <div className="relative mx-auto w-full max-w-xl">
         <Link to="/" className="mx-auto flex w-fit items-center gap-2.5 font-display text-2xl font-extrabold">

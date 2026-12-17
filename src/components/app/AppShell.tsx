@@ -234,7 +234,7 @@ export function AppShell({
   }
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden pb-28 lg:pb-6">
+    <div className="relative min-h-screen overflow-x-clip pb-28 lg:pb-10">
       {tone === "playful" ? <Ambience /> : null}
       <header className="sticky top-0 z-50 px-3 pt-3">
         <div className="glass mx-auto flex max-w-7xl items-center gap-3 rounded-[1.75rem] px-4 py-3">
@@ -287,17 +287,17 @@ export function AppShell({
         </div>
       </header>
 
-      <div className="relative mx-auto flex max-w-7xl gap-5 px-3 py-5">
+      <div className="relative mx-auto flex max-w-7xl items-start gap-5 px-3 py-5">
         <nav
           aria-label="Sections"
           className={cn(
-            "glass w-60 shrink-0 rounded-[1.75rem] p-3 lg:sticky lg:top-24 lg:flex lg:min-h-[calc(100vh-7rem)] lg:max-h-[calc(100vh-7rem)] lg:flex-col lg:justify-between lg:overflow-y-auto",
+            "glass w-60 shrink-0 rounded-[1.75rem] p-3 lg:sticky lg:top-24 lg:flex lg:h-[calc(100vh-7rem)] lg:flex-col lg:justify-between",
             open
-              ? "fixed inset-x-3 top-22 z-40 max-h-[80vh] w-auto overflow-y-auto"
+              ? "fixed inset-x-3 top-22 z-40 max-h-[calc(100vh-7rem)] w-auto overflow-y-auto"
               : "hidden",
           )}
         >
-          <ul className="grid gap-1">
+          <ul className="grid gap-1 lg:flex-1 lg:overflow-y-auto lg:pr-1">
             {nav.map((item) => (
               <li key={item.to}>
                 <Link
@@ -313,7 +313,7 @@ export function AppShell({
               </li>
             ))}
           </ul>
-          <div className="mt-4 border-t border-border/60 pt-3">
+          <div className="mt-4 shrink-0 border-t border-border/60 pt-3">
             <button
               type="button"
               onClick={() => setPref("uiLanguage", isMl ? "en" : "ml")}
@@ -324,7 +324,7 @@ export function AppShell({
             </button>
           </div>
         </nav>
-        <main className="min-w-0 flex-1">{children}</main>
+        <main className="min-w-0 flex-1 overflow-visible">{children}</main>
       </div>
 
       <BottomNav role={role} nav={nav} />

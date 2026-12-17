@@ -324,7 +324,7 @@ function GuestDashboard() {
   const activeDownItem = DOWN_SYNDROME_ITEMS[downIdx]!;
 
   return (
-    <div className="relative min-h-dvh overflow-x-hidden bg-[image:var(--gradient-sky)] px-4 py-8">
+    <div className="relative min-h-screen overflow-x-clip bg-[image:var(--gradient-sky)] px-4 py-8 pb-16">
       {/* Persistent DEMO MODE Indicator */}
       <div className="mx-auto mb-6 max-w-5xl rounded-[1.5rem] border-2 border-sun/50 bg-sun/30 px-6 py-4 text-center font-bold text-foreground">
         <div className="flex flex-wrap items-center justify-center gap-2">

@@ -250,7 +250,7 @@ function TeacherDashboard() {
   return (
     <>
       <div className="grid gap-6">
-        <Panel className="relative overflow-hidden bg-grape/10">
+        <Panel className="relative overflow-x-clip bg-grape/10">
           <div className="absolute -top-20 -right-16 size-60 rounded-full bg-sun/30 blur-3xl" aria-hidden="true" />
           <div className="absolute -bottom-20 -left-10 size-56 rounded-full bg-sky/30 blur-3xl" aria-hidden="true" />
           <div className="relative grid gap-6 items-center lg:grid-cols-[1.2fr_1fr]">

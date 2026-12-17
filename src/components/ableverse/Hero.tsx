@@ -1,7 +1,6 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
 import { Rocket } from "lucide-react";
-import heroImage from "@/assets/hero-children.png";
 import { PlayButton } from "./PlayButton";
 
 const badges = [
@@ -66,11 +65,11 @@ export function Hero() {
           <div className="absolute inset-6 rounded-[3rem] bg-[image:var(--gradient-fresh)] opacity-25 blur-2xl" />
           <div className="glass relative rounded-[2.5rem] p-4 sm:p-8">
             <motion.img
-              src={heroImage}
-              alt="Children with different abilities learning together with a friendly AI robot: a child in a wheelchair, a child with a hearing aid, a child with headphones, a child reading and a child with a white cane"
+              src="/Inclusive Children Learning Together.png"
+              alt="Inclusive children learning together with Lumi and supportive learning tools"
               width={1536}
               height={1152}
-              className="w-full drop-shadow-xl"
+              className="w-full rounded-2xl drop-shadow-xl"
               animate={reduced ? {} : { y: [0, -12, 0] }}
               transition={{ duration: 7, repeat: Infinity, ease: "easeInOut" }}
             />
