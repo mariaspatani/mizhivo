@@ -1,4 +1,4 @@
-/** Server-only Groq fallback helper — uses llama-3.1-8b-instant via OpenAI-compatible API. */
+/** Server-only Groq fallback helper — uses OpenAI-compatible Groq chat completions API. */
 
 export interface ChatMessage {
   role: "user" | "assistant";
@@ -10,30 +10,22 @@ export interface AiResult {
   ok: boolean;
 }
 
-/**
- * Call Groq's llama-3.1-8b-instant with a system prompt + message history.
- * Returns { reply, ok }.
- */
-export async function chatWithGroq({
-  systemPrompt,
-  messages,
-}: {
-  systemPrompt: string;
-  messages: ChatMessage[];
-  language?: string;
-}): Promise<AiResult> {
-  const apiKey = process.env["GROQ_API_KEY"];
-  if (!apiKey) {
-    return { ok: false, reply: "" };
-  }
+const GROQ_MODELS = ["openai/gpt-oss-20b", "openai/gpt-oss-120b"] as const;
 
+async function callGroqModel(
+  apiKey: string,
+  model: string,
+  systemPrompt: string,
+  messages: ChatMessage[],
+  maxTokens: number,
+): Promise<AiResult> {
   const body = {
-    model: "llama-3.1-8b-instant",
+    model,
     messages: [
       { role: "system", content: systemPrompt },
       ...messages.map((m) => ({ role: m.role, content: m.content })),
     ],
-    max_tokens: 512,
+    max_tokens: maxTokens,
     temperature: 0.7,
   };
 
@@ -49,17 +41,44 @@ export async function chatWithGroq({
 
     if (!response.ok) {
       const text = await response.text();
-      console.error("Groq API error", response.status, text);
+      console.error(`Groq API error (${model})`, response.status, text);
       return { ok: false, reply: "" };
     }
 
     const json = (await response.json()) as {
       choices?: { message?: { content?: string } }[];
     };
-    const reply = json.choices?.[0]?.message?.content ?? "";
+    const reply = json.choices?.[0]?.message?.content?.trim() ?? "";
     return { ok: Boolean(reply), reply };
   } catch (err) {
-    console.error("chatWithGroq fetch error", err);
+    console.error(`chatWithGroq fetch error (${model})`, err);
     return { ok: false, reply: "" };
   }
+}
+
+/**
+ * Call Groq with a system prompt + message history.
+ * Returns { reply, ok }.
+ */
+export async function chatWithGroq({
+  systemPrompt,
+  messages,
+  maxTokens = 1024,
+}: {
+  systemPrompt: string;
+  messages: ChatMessage[];
+  language?: string;
+  maxTokens?: number;
+}): Promise<AiResult> {
+  const apiKey = process.env["GROQ_API_KEY"]?.trim();
+  if (!apiKey) {
+    return { ok: false, reply: "" };
+  }
+
+  for (const model of GROQ_MODELS) {
+    const res = await callGroqModel(apiKey, model, systemPrompt, messages, maxTokens);
+    if (res.ok && res.reply) return res;
+  }
+
+  return { ok: false, reply: "" };
 }

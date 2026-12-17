@@ -14,26 +14,33 @@ export const Route = createFileRoute("/_authenticated/student/accessibility")({
 const TOGGLES: { key: keyof Prefs; label: string; hint: string; emoji: string }[] = [
   { key: "dark", label: "Dark mode", hint: "Softer, darker colours", emoji: "🌙" },
   { key: "contrast", label: "High contrast", hint: "Stronger outlines and text", emoji: "🔲" },
-  { key: "dyslexia", label: "Dyslexia-friendly font", hint: "Rounder letters, wider spacing", emoji: "📖" },
+  { key: "dyslexia", label: "OpenDyslexic font", hint: "Weighted letters and wider spacing", emoji: "📖" },
+  { key: "largeButtons", label: "Large buttons", hint: "Bigger, easier-to-tap buttons", emoji: "🔘" },
   { key: "reduceMotion", label: "Reduce motion", hint: "Calmer screen, less movement", emoji: "🧘" },
   { key: "colorblind", label: "Colour-blind friendly", hint: "Adjusted colour palette", emoji: "🎨" },
   { key: "keyboardNav", label: "Keyboard highlights", hint: "Big focus rings when tabbing", emoji: "⌨️" },
-  { key: "tts", label: "Read aloud", hint: "Lumi speaks its replies", emoji: "🔊" },
+  { key: "tts", label: "Read aloud", hint: "Lumi speaks replies automatically", emoji: "🔊" },
   { key: "voiceInput", label: "Voice input", hint: "Show microphone buttons", emoji: "🎤" },
 ];
 
 function AccessibilityCenter() {
   const { prefs, toggle, setPref } = usePrefs();
-  const { student } = useAuth();
+  const { student, refresh } = useAuth();
 
   async function save() {
     if (!student?.user_id) return;
+    const rawAvatar = student.accessibility?.["avatar"];
+    const payload = typeof rawAvatar === "string" ? { ...prefs, avatar: rawAvatar } : { ...prefs };
     const { error } = await supabase
       .from("student_profiles")
-      .update({ accessibility: prefs })
+      .update({ accessibility: payload })
       .eq("user_id", student.user_id);
-    if (error) toast.error("Couldn't save your comfort settings.");
-    else toast.success("Saved! These settings follow you everywhere. 🌈");
+    if (error) {
+      toast.error("Couldn't save your comfort settings.");
+    } else {
+      await refresh();
+      toast.success("Saved! These settings follow you everywhere. 🌈");
+    }
   }
 
   return (

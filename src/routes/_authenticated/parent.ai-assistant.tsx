@@ -1,11 +1,12 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Send } from "lucide-react";
-import { useState } from "react";
+import { Pause, Play, Send, Square, Trash2, Volume2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { supabase } from "@/integrations/supabase/client";
 import { chatWithAi } from "@/lib/ai.functions";
 import { useAuth } from "@/lib/auth";
 import {
@@ -17,6 +18,13 @@ import {
   weakestSkills,
 } from "@/lib/data";
 import { acceptedChildren, fetchLinkedChildren } from "@/lib/family";
+import {
+  pauseSpeaking,
+  resumeSpeaking,
+  speak,
+  stopSpeaking,
+  useSpeechStatus,
+} from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/parent/ai-assistant")({
@@ -24,6 +32,12 @@ export const Route = createFileRoute("/_authenticated/parent/ai-assistant")({
 });
 
 type Msg = { role: "user" | "assistant"; content: string };
+
+const INITIAL_GREETING: Msg = {
+  role: "assistant",
+  content:
+    "Hello! I can help you understand your child's learning data and suggest gentle home activities. I never give medical or diagnostic advice.",
+};
 
 const PROMPTS = [
   "How is my child doing overall?",
@@ -36,14 +50,41 @@ function ParentAssistant() {
   const { user } = useAuth();
   const parentId = user?.id;
   const chat = useServerFn(chatWithAi);
-  const [messages, setMessages] = useState<Msg[]>([
-    {
-      role: "assistant",
-      content:
-        "Hello! I can help you understand your child's learning data and suggest gentle home activities. I never give medical or diagnostic advice.",
-    },
-  ]);
+  const speechStatus = useSpeechStatus();
+  const [messages, setMessages] = useState<Msg[]>([INITIAL_GREETING]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [input, setInput] = useState("");
+  const endRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!parentId || historyLoaded) return;
+    let active = true;
+    void supabase
+      .from("ai_conversations")
+      .select("role, content")
+      .eq("user_id", parentId)
+      .eq("channel", "parent")
+      .order("created_at", { ascending: true })
+      .limit(40)
+      .then(({ data }) => {
+        if (!active) return;
+        setHistoryLoaded(true);
+        if (data && data.length > 0) {
+          const loaded = data
+            .filter((r) => r.role === "user" || r.role === "assistant")
+            .map((r) => ({ role: r.role as "user" | "assistant", content: r.content }));
+          if (loaded.length > 0) setMessages(loaded);
+        }
+      });
+    return () => {
+      active = false;
+      stopSpeaking();
+    };
+  }, [parentId, historyLoaded]);
+
+  useEffect(() => {
+    endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
+  }, [messages]);
 
   const { data: children = [] } = useQuery({
     queryKey: ["linked-children", parentId],
@@ -83,7 +124,17 @@ function ParentAssistant() {
       });
       return result.reply;
     },
-    onSuccess: (reply) => setMessages((m) => [...m, { role: "assistant", content: reply }]),
+    onSuccess: (reply) => {
+      setMessages((m) => [...m, { role: "assistant", content: reply }]);
+      if (parentId) {
+        void supabase.from("ai_conversations").insert({
+          user_id: parentId,
+          channel: "parent",
+          role: "assistant",
+          content: reply,
+        });
+      }
+    },
     onError: () => toast.error("The assistant couldn't answer. Please try again."),
   });
 
@@ -92,27 +143,94 @@ function ParentAssistant() {
     if (!clean || send.isPending) return;
     setMessages((m) => [...m, { role: "user", content: clean }]);
     setInput("");
+    if (parentId) {
+      void supabase.from("ai_conversations").insert({
+        user_id: parentId,
+        channel: "parent",
+        role: "user",
+        content: clean,
+      });
+    }
     send.mutate(clean);
+  }
+
+  async function clearHistory() {
+    stopSpeaking();
+    setMessages([INITIAL_GREETING]);
+    if (parentId) {
+      await supabase
+        .from("ai_conversations")
+        .delete()
+        .eq("user_id", parentId)
+        .eq("channel", "parent");
+    }
+    toast.success("Started a fresh conversation ✨");
   }
 
   return (
     <div className="grid gap-6">
-      <PageHeader emoji="🌼" title="Lumi for Parents 🌼" subtitle="Ask Lumi about learning, emotions, routines, therapy guidance, behaviour support, school tips, and daily parenting questions." />
+      <PageHeader
+        emoji="🌼"
+        title="Lumi for Parents 🌼"
+        subtitle="Ask Lumi about learning, routines, home activities, behaviour support, and daily parenting questions."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            {speechStatus !== "idle" ? (
+              <div className="flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => (speechStatus === "paused" ? resumeSpeaking() : pauseSpeaking())}
+                  className="inline-flex items-center gap-1 rounded-full bg-sky/15 px-3 py-1 text-xs font-extrabold text-primary"
+                >
+                  {speechStatus === "paused" ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+                  {speechStatus === "paused" ? "Resume" : "Pause"}
+                </button>
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  className="inline-flex items-center gap-1 rounded-full bg-coral/15 px-3 py-1 text-xs font-extrabold text-coral"
+                >
+                  <Square className="size-3.5" />
+                  Stop
+                </button>
+              </div>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void clearHistory()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold text-muted-foreground hover:bg-accent"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              New chat
+            </button>
+          </div>
+        }
+      />
 
       <Panel className="flex h-[60vh] flex-col gap-4">
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.map((m, i) => (
-            <p
+            <div
               key={i}
               className={cn(
                 "max-w-[85%] rounded-[1.5rem] px-5 py-3 font-semibold leading-relaxed",
                 m.role === "user" ? "ml-auto bg-sky text-primary-foreground" : "bg-card text-foreground",
               )}
             >
-              {m.content}
-            </p>
+              <p className="whitespace-pre-wrap">{m.content}</p>
+              {m.role === "assistant" ? (
+                <button
+                  type="button"
+                  onClick={() => speak(m.content, "en")}
+                  className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-xs font-bold text-accent-foreground hover:bg-sky hover:text-primary-foreground"
+                >
+                  <Volume2 className="size-3.5" aria-hidden="true" /> Read aloud
+                </button>
+              ) : null}
+            </div>
           ))}
           {send.isPending ? <p className="font-bold text-muted-foreground">Thinking…</p> : null}
+          <div ref={endRef} />
         </div>
 
         <div className="flex flex-wrap gap-2">

@@ -1,7 +1,7 @@
 import { useMutation } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { Mic, MicOff, Send, Volume2 } from "lucide-react";
+import { Mic, MicOff, Pause, Play, Send, Square, Trash2, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
@@ -11,7 +11,17 @@ import { chatWithLumi } from "@/lib/ai.functions";
 import { useAuth } from "@/lib/auth";
 import { computeSkillScores, fetchAssessmentResults, fetchPracticeResults, weakestSkills } from "@/lib/data";
 import { usePrefs } from "@/lib/prefs";
-import { LANGS, listenOnce, speak, sttSupported, type Lang } from "@/lib/speech";
+import {
+  LANGS,
+  listenOnce,
+  pauseSpeaking,
+  resumeSpeaking,
+  speak,
+  stopSpeaking,
+  sttSupported,
+  useSpeechStatus,
+  type Lang,
+} from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/student/ai-teacher")({
@@ -42,51 +52,116 @@ const GREETINGS: Record<Lang, (name: string) => string> = {
   ml: (name) => `ഹലോ ${name}! ഞാൻ ലൂമി 🌈 നിങ്ങളുടെ സൗഹൃദ പഠന ഗൈഡ്. ഇന്ന് നമ്മൾ എന്ത് പഠിക്കണം? ✨`,
 };
 
-function AiTeacher() {
-  const { student, profile } = useAuth();
-  const { prefs } = usePrefs();
-  const chat = useServerFn(chatWithLumi);
+function parseMessageVisuals(content: string): {
+  text: string;
+  pictures: { emoji: string; label: string }[];
+} {
+  const pictures: { emoji: string; label: string }[] = [];
+  const text = content
+    .replace(/\[PICTURE:\s*([^|\]]+)\|([^\]]+)\]/gi, (_full, emoji: string, label: string) => {
+      pictures.push({ emoji: emoji.trim(), label: label.trim() });
+      return "";
+    })
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+  return { text, pictures };
+}
 
-  // Language: default from student profile, allow override
+function AiTeacher() {
+  const { student, profile, user } = useAuth();
+  const { prefs, toggle } = usePrefs();
+  const speechStatus = useSpeechStatus();
+  const chat = useServerFn(chatWithLumi);
+  const userId = user?.id;
+
   const [language, setLanguage] = useState<Lang>(
     (student?.preferred_language as Lang) ?? "en",
   );
-
-  const greeting =
-    (GREETINGS[language] ?? GREETINGS["en"])(profile?.full_name ?? "friend");
-
   const [messages, setMessages] = useState<Msg[]>([
-    { role: "assistant", content: greeting },
+    { role: "assistant", content: (GREETINGS[language] ?? GREETINGS["en"])(profile?.full_name ?? "friend") },
   ]);
+  const [historyLoaded, setHistoryLoaded] = useState(false);
   const [input, setInput] = useState("");
+  const [heardReview, setHeardReview] = useState(false);
   const [listening, setListening] = useState(false);
+  const [mlVoiceMissing, setMlVoiceMissing] = useState(false);
   const stopRef = useRef<(() => void) | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
+  const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Reset greeting when language changes
   useEffect(() => {
-    setMessages([
-      {
-        role: "assistant",
-        content: (GREETINGS[language] ?? GREETINGS["en"])(profile?.full_name ?? "friend"),
-      },
-    ]);
-  // Only re-greet when language explicitly changes
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [language]);
+    if (!userId || historyLoaded) return;
+    let active = true;
+    void supabase
+      .from("ai_conversations")
+      .select("role, content")
+      .eq("user_id", userId)
+      .eq("channel", "student")
+      .order("created_at", { ascending: true })
+      .limit(40)
+      .then(({ data }) => {
+        if (!active) return;
+        setHistoryLoaded(true);
+        if (data && data.length > 0) {
+          const loaded = data
+            .filter((r) => r.role === "user" || r.role === "assistant")
+            .map((r) => ({ role: r.role as "user" | "assistant", content: r.content }));
+          if (loaded.length > 0) setMessages(loaded);
+        }
+      });
+    return () => {
+      active = false;
+    };
+  }, [userId, historyLoaded]);
+
+  useEffect(() => {
+    return () => {
+      stopRef.current?.();
+      stopSpeaking();
+    };
+  }, []);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages]);
 
+  function speakMessage(text: string, lang: Lang) {
+    speak(text, {
+      lang,
+      onUnavailableVoice: (unavailableLang) => {
+        if (unavailableLang === "ml") {
+          setMlVoiceMissing(true);
+          toast.info("Malayalam voice isn't installed in this browser yet — showing text clearly.");
+        } else {
+          toast.info("Read-aloud isn't supported in this browser.");
+        }
+      },
+    });
+  }
+
   async function persistLanguage(lang: Lang) {
     setLanguage(lang);
+    setMlVoiceMissing(false);
     if (student?.user_id) {
       await supabase
         .from("student_profiles")
         .update({ preferred_language: lang })
         .eq("user_id", student.user_id);
     }
+  }
+
+  async function clearHistory() {
+    stopSpeaking();
+    const greeting = (GREETINGS[language] ?? GREETINGS["en"])(profile?.full_name ?? "friend");
+    setMessages([{ role: "assistant", content: greeting }]);
+    if (userId) {
+      await supabase
+        .from("ai_conversations")
+        .delete()
+        .eq("user_id", userId)
+        .eq("channel", "student");
+    }
+    toast.success("Started a fresh chat with Lumi ✨");
   }
 
   const send = useMutation({
@@ -111,10 +186,10 @@ function AiTeacher() {
     },
     onSuccess: (reply) => {
       setMessages((m) => [...m, { role: "assistant", content: reply }]);
-      if (prefs.tts) speak(reply, language);
-      if (student?.user_id) {
+      if (prefs.tts) speakMessage(reply, language);
+      if (userId) {
         void supabase.from("ai_conversations").insert({
-          user_id: student.user_id,
+          user_id: userId,
           channel: "student",
           role: "assistant",
           content: reply,
@@ -129,10 +204,11 @@ function AiTeacher() {
     if (!clean || send.isPending) return;
     setMessages((m) => [...m, { role: "user", content: clean }]);
     setInput("");
-    if (student?.user_id) {
+    setHeardReview(false);
+    if (userId) {
       void supabase
         .from("ai_conversations")
-        .insert({ user_id: student.user_id, channel: "student", role: "user", content: clean });
+        .insert({ user_id: userId, channel: "student", role: "user", content: clean });
     }
     send.mutate(clean);
   }
@@ -150,20 +226,78 @@ function AiTeacher() {
     setListening(true);
     stopRef.current = listenOnce({
       lang: language,
-      onResult: (text) => submit(text),
+      onResult: (text) => {
+        setInput((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+        setHeardReview(true);
+        inputRef.current?.focus();
+      },
       onError: (message) => toast.info(message),
       onEnd: () => setListening(false),
     });
   }
 
   const quickButtons = QUICK[language] ?? QUICK["en"];
+  const voiceAllowed = prefs.voiceInput && sttSupported();
 
   return (
     <div className="grid gap-6">
-      <PageHeader emoji="🌈" title="🌈 Lumi" subtitle="Always here to help." />
+      <PageHeader
+        emoji="🌈"
+        title="🌈 Lumi"
+        subtitle="Your friendly learning guide — always patient, always cheering for you."
+        action={
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                if (prefs.tts) stopSpeaking();
+                toggle("tts");
+              }}
+              aria-pressed={prefs.tts}
+              className={cn(
+                "inline-flex min-h-11 items-center gap-2 rounded-full px-4 text-sm font-extrabold transition",
+                prefs.tts ? "bg-mint text-mint-foreground" : "bg-card text-muted-foreground hover:bg-accent",
+              )}
+            >
+              {prefs.tts ? <Volume2 className="size-4" aria-hidden="true" /> : <VolumeX className="size-4" aria-hidden="true" />}
+              {prefs.tts ? "Auto-read: On" : "Auto-read: Muted"}
+            </button>
+            {speechStatus !== "idle" ? (
+              <div className="flex items-center gap-1.5 rounded-full bg-card px-3 py-1.5 shadow-sm">
+                <button
+                  type="button"
+                  onClick={() => (speechStatus === "paused" ? resumeSpeaking() : pauseSpeaking())}
+                  aria-label={speechStatus === "paused" ? "Resume speech" : "Pause speech"}
+                  className="inline-flex items-center gap-1 rounded-full bg-sky/15 px-3 py-1 text-xs font-extrabold text-primary"
+                >
+                  {speechStatus === "paused" ? <Play className="size-3.5" /> : <Pause className="size-3.5" />}
+                  {speechStatus === "paused" ? "Resume" : "Pause"}
+                </button>
+                <button
+                  type="button"
+                  onClick={stopSpeaking}
+                  aria-label="Stop speech"
+                  className="inline-flex items-center gap-1 rounded-full bg-coral/15 px-3 py-1 text-xs font-extrabold text-coral"
+                >
+                  <Square className="size-3.5" />
+                  Stop
+                </button>
+              </div>
+            ) : null}
+            <button
+              type="button"
+              onClick={() => void clearHistory()}
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-full bg-card px-4 text-sm font-bold text-muted-foreground hover:bg-accent"
+            >
+              <Trash2 className="size-4" aria-hidden="true" />
+              New chat
+            </button>
+          </div>
+        }
+      />
 
       {/* Language selector */}
-      <div className="flex items-center gap-3 flex-wrap">
+      <div className="flex flex-wrap items-center gap-3">
         <span className="text-sm font-extrabold text-foreground">Language:</span>
         {LANGS.map((l) => (
           <button
@@ -180,12 +314,17 @@ function AiTeacher() {
             <span aria-hidden="true">{l.flag}</span> {l.label}
           </button>
         ))}
+        {mlVoiceMissing && language === "ml" ? (
+          <span className="rounded-full bg-sun/25 px-3 py-1 text-xs font-bold text-foreground">
+            Malayalam browser voice unavailable — reading text on screen
+          </span>
+        ) : null}
       </div>
 
-      <Panel className="flex h-[60vh] flex-col gap-4">
+      <Panel className="flex h-[62vh] flex-col gap-4">
         <div className="min-h-0 flex-1 space-y-3 overflow-y-auto pr-1">
           {messages.length === 1 && messages[0]?.role === "assistant" ? (
-            <div className="flex flex-col items-center gap-4 py-6">
+            <div className="flex flex-col items-center gap-4 py-4">
               <img
                 src="/lumi.png"
                 alt="Lumi waving"
@@ -199,28 +338,50 @@ function AiTeacher() {
               </p>
             </div>
           ) : null}
-          {messages.map((m, i) => (
-            <div
-              key={i}
-              className={cn(
-                "max-w-[85%] rounded-[1.5rem] px-5 py-3 text-base font-semibold leading-relaxed",
-                m.role === "user"
-                  ? "ml-auto bg-sky text-primary-foreground"
-                  : "bg-card text-foreground shadow-[var(--shadow-soft)]",
-              )}
-            >
-              {m.content}
-              {m.role === "assistant" ? (
-                <button
-                  type="button"
-                  onClick={() => speak(m.content, language)}
-                  className="mt-2 flex items-center gap-2 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground"
-                >
-                  <Volume2 className="size-4" aria-hidden="true" /> {language === "ml" ? "കേൾക്കുക" : "Listen"}
-                </button>
-              ) : null}
-            </div>
-          ))}
+
+          {messages.map((m, i) => {
+            const parsed = m.role === "assistant" ? parseMessageVisuals(m.content) : { text: m.content, pictures: [] };
+            return (
+              <div
+                key={i}
+                className={cn(
+                  "max-w-[88%] rounded-[1.5rem] px-5 py-3 text-base font-semibold leading-relaxed",
+                  m.role === "user"
+                    ? "ml-auto bg-sky text-primary-foreground"
+                    : "bg-card text-foreground shadow-[var(--shadow-soft)]",
+                )}
+              >
+                <p className="whitespace-pre-wrap">{parsed.text}</p>
+                {parsed.pictures.length > 0 ? (
+                  <div className="mt-3 grid gap-2 sm:grid-cols-3">
+                    {parsed.pictures.map((pic, pi) => (
+                      <div
+                        key={pi}
+                        className="flex items-center gap-2 rounded-2xl bg-sky/10 px-3 py-2 text-sm font-extrabold"
+                      >
+                        <span className="text-2xl" aria-hidden="true">
+                          {pic.emoji}
+                        </span>
+                        <span>{pic.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                ) : null}
+                {m.role === "assistant" ? (
+                  <div className="mt-2 flex flex-wrap items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => speakMessage(m.content, language)}
+                      className="flex items-center gap-1.5 rounded-full bg-accent px-3 py-1 text-sm font-bold text-accent-foreground hover:bg-sky hover:text-primary-foreground"
+                    >
+                      <Volume2 className="size-4" aria-hidden="true" />
+                      {language === "ml" ? "കേൾക്കുക" : "Read again"}
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+            );
+          })}
           {send.isPending ? (
             <p className="rounded-[1.5rem] bg-card px-5 py-3 font-bold text-muted-foreground">
               {language === "ml" ? "ലൂമി ചിന്തിക്കുന്നു… ✨" : "Lumi is thinking… ✨"}
@@ -242,6 +403,12 @@ function AiTeacher() {
           ))}
         </div>
 
+        {heardReview ? (
+          <p className="rounded-2xl bg-sun/20 px-4 py-2 text-xs font-extrabold text-foreground">
+            🎤 Review or edit what we heard below, then tap Send ✨
+          </p>
+        ) : null}
+
         <form
           className="flex flex-wrap items-center gap-3"
           onSubmit={(e) => {
@@ -253,16 +420,32 @@ function AiTeacher() {
             {language === "ml" ? "ലൂമിക്ക് സന്ദേശം" : "Message Lumi"}
           </label>
           <input
+            ref={inputRef}
             id="lumi-input"
             value={input}
-            onChange={(e) => setInput(e.target.value)}
-            placeholder={language === "ml" ? "ടൈപ്പ് ചെയ്യൂ…" : "Type your message…"}
+            onChange={(e) => {
+              setInput(e.target.value);
+              if (heardReview && !e.target.value) setHeardReview(false);
+            }}
+            placeholder={
+              language === "ml"
+                ? "ടൈപ്പ് ചെയ്യൂ അല്ലെങ്കിൽ മൈക്ക് അമർത്തൂ…"
+                : "Type your message or tap the mic…"
+            }
             className="min-h-14 flex-1 rounded-full bg-card px-5 text-base font-semibold text-foreground outline-none focus-visible:outline-3 focus-visible:outline-offset-2"
           />
-          <PlayButton tone={listening ? "coral" : "grape"} onClick={toggleMic} aria-label="Voice input">
-            {listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
-            {listening ? (language === "ml" ? "കേൾക്കുന്നു…" : "Listening…") : (language === "ml" ? "🎤 സംസാരിക്കൂ" : "🎤 Talk with Lumi")}
-          </PlayButton>
+          {voiceAllowed ? (
+            <PlayButton tone={listening ? "coral" : "grape"} onClick={toggleMic} aria-label="Voice input">
+              {listening ? <MicOff className="size-5" /> : <Mic className="size-5" />}
+              {listening
+                ? language === "ml"
+                  ? "കേൾക്കുന്നു…"
+                  : "Listening…"
+                : language === "ml"
+                  ? "🎤 സംസാരിക്കൂ"
+                  : "🎤 Speak"}
+            </PlayButton>
+          ) : null}
           <PlayButton tone="sky" type="submit" disabled={send.isPending} aria-label="Send message">
             <Send className="size-5" /> {language === "ml" ? "അയക്കുക" : "Send"}
           </PlayButton>

@@ -1,3 +1,4 @@
+import { useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { Reveal, SectionHeading } from "./motion";
 
@@ -12,6 +13,8 @@ const zones = [
 ];
 
 export function Zones() {
+  const navigate = useNavigate();
+
   return (
     <section id="zones" className="relative px-4 py-24">
       <div className="mx-auto max-w-6xl">
@@ -47,7 +50,8 @@ export function Zones() {
                 <motion.button
                   key={zone.name}
                   type="button"
-                  className="absolute -translate-x-1/2 -translate-y-1/2"
+                  onClick={() => void navigate({ to: "/guest/dashboard" })}
+                  className="absolute -translate-x-1/2 -translate-y-1/2 cursor-pointer"
                   style={{ left: `${zone.x + 6}%`, top: `${zone.y + 6}%` }}
                   initial={{ opacity: 0, scale: 0.5 }}
                   whileInView={{ opacity: 1, scale: 1 }}

@@ -105,7 +105,8 @@ function TeacherAssignments() {
               id="assign-code"
               value={code}
               onChange={(e) => setCode(e.target.value.toUpperCase())}
-              maxLength={6}
+              maxLength={12}
+              placeholder="ABL-ABC123"
               className="min-h-14 rounded-2xl bg-card px-5 font-display text-xl font-extrabold tracking-[0.2em] outline-none focus-visible:outline-3"
             />
           </div>

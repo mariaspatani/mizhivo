@@ -17,7 +17,11 @@ export default defineConfig({
     ],
   },
   plugins: [
-    netlify(),
+    netlify({
+      dev: {
+        edgeFunctions: { enabled: false },
+      },
+    }),
     tanstackStart({
       server: { entry: "server" },
     }),

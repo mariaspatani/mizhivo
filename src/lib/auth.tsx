@@ -6,10 +6,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { usePrefs, type Prefs } from "@/lib/prefs";
 
 export type Role = "student" | "parent" | "teacher";
 
@@ -53,7 +55,28 @@ export type SignUpData = {
 export type SignInData = {
   email: string;
   password: string;
+  role?: Role | undefined;
 };
+
+export type AuthErrorCode =
+  | "invalid_credentials"
+  | "email_not_confirmed"
+  | "user_not_found"
+  | "rate_limit"
+  | "network"
+  | "profile_missing"
+  | "config"
+  | "unknown";
+
+export class AuthFlowError extends Error {
+  code: AuthErrorCode;
+
+  constructor(code: AuthErrorCode, message: string) {
+    super(message);
+    this.name = "AuthFlowError";
+    this.code = code;
+  }
+}
 
 export type AuthContextValue = {
   loading: boolean;
@@ -66,6 +89,7 @@ export type AuthContextValue = {
   session: Session | null;
   signUp: (data: SignUpData) => Promise<{ session: Session | null; user: User | null; emailConfirmationRequired: boolean }>;
   signIn: (data: SignInData) => Promise<Role>;
+  resendVerificationEmail: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   login: (email: string, password: string, role: Role) => Promise<void>;
   signup: (data: {
@@ -97,46 +121,154 @@ type DemoStoredAuth = {
   institution: string | undefined;
 };
 
-export function mapSupabaseAuthError(error: AuthError | Error | unknown): string {
-  if (!(error instanceof Error)) return "Something went wrong. Please try again.";
+type DbProfileRow = {
+  id: string;
+  full_name: string;
+  email: string;
+  role: string | null;
+  child_name: string | null;
+  family_code: string | null;
+  avatar: string | null;
+};
+
+function normalizeRole(value: unknown): Role | null {
+  if (value === "student" || value === "parent" || value === "teacher") {
+    return value;
+  }
+  return null;
+}
+
+function isNetworkMessage(msg: string): boolean {
+  const lower = msg.toLowerCase();
+  return (
+    lower.includes("failed to fetch") ||
+    lower.includes("networkerror") ||
+    lower.includes("load failed") ||
+    lower.includes("network") ||
+    lower.includes("fetch") ||
+    lower.includes("timeout") ||
+    lower.includes("connection") ||
+    lower.includes("err_name_not_resolved")
+  );
+}
+
+export function classifySupabaseAuthError(
+  error: AuthError | Error | unknown,
+): { code: AuthErrorCode; message: string } {
+  if (error instanceof AuthFlowError) {
+    return { code: error.code, message: error.message };
+  }
+  if (!(error instanceof Error)) {
+    return { code: "unknown", message: "Something went wrong. Please try again." };
+  }
+
   const msg = error.message.toLowerCase();
+  const errWithMeta = error as AuthError & { code?: string };
+  const errCode = (errWithMeta.code ?? "").toLowerCase();
+  const status = errWithMeta.status;
 
   if (
+    errCode === "email_not_confirmed" ||
+    msg.includes("email not confirmed") ||
+    msg.includes("email not verified") ||
+    msg.includes("confirm your email")
+  ) {
+    return {
+      code: "email_not_confirmed",
+      message:
+        "Please verify your email before logging in. Check your inbox (and spam folder), or resend the verification link below.",
+    };
+  }
+
+  if (msg.includes("missing supabase environment")) {
+    return {
+      code: "config",
+      message: "Authentication is not configured for this deployment. Please check Supabase environment variables.",
+    };
+  }
+
+  if (
+    msg.includes("invalid api key") ||
+    msg.includes("no api key") ||
+    status === 401
+  ) {
+    return {
+      code: "config",
+      message: "Authentication service rejected the project key. Please verify the Supabase URL and anon key.",
+    };
+  }
+
+  if (isNetworkMessage(msg) || status === 0) {
+    return {
+      code: "network",
+      message: "Network error — could not reach the authentication server. Please check your connection and try again.",
+    };
+  }
+
+  if (
+    status === 429 ||
+    errCode === "over_request_rate_limit" ||
+    msg.includes("rate limit") ||
+    msg.includes("too many requests")
+  ) {
+    return {
+      code: "rate_limit",
+      message: "Too many login attempts right now. Please wait a minute and try again.",
+    };
+  }
+
+  if (
+    errCode === "user_not_found" ||
+    msg.includes("user not found")
+  ) {
+    return {
+      code: "user_not_found",
+      message: "No account was found with this email. Please create an account first.",
+    };
+  }
+
+  if (
+    errCode === "invalid_credentials" ||
     msg.includes("invalid login") ||
     msg.includes("invalid credentials") ||
     msg.includes("wrong password") ||
-    msg.includes("invalid password") ||
-    (error as AuthError).status === 400
+    msg.includes("invalid password")
   ) {
-    if (msg.includes("email not confirmed") || msg.includes("email not verified")) {
-      return "Please verify your email first.";
-    }
-    return "Email or password is incorrect.";
-  }
-
-  if (msg.includes("email not confirmed") || msg.includes("email not verified")) {
-    return "Please verify your email first.";
+    return {
+      code: "invalid_credentials",
+      message: "Email or password is incorrect. Please check your details and try again.",
+    };
   }
 
   if (
+    errCode === "user_already_exists" ||
     msg.includes("already registered") ||
     msg.includes("email already") ||
     msg.includes("already exists") ||
     msg.includes("unique constraint") ||
     msg.includes("duplicate")
   ) {
-    return "This email already has an account.";
+    return {
+      code: "unknown",
+      message: "This email already has an account. Try logging in instead.",
+    };
   }
 
   if (msg.includes("password") && (msg.includes("too short") || msg.includes("at least") || msg.includes("minimum"))) {
-    return "Password must contain at least 8 characters.";
+    return {
+      code: "unknown",
+      message: "Password must contain at least 8 characters.",
+    };
   }
 
-  if (msg.includes("network") || msg.includes("fetch") || msg.includes("timeout") || msg.includes("connection")) {
-    return "Network error. Please check your connection and try again.";
-  }
+  return {
+    code: "unknown",
+    message: error.message || "Something went wrong. Please try again.",
+  };
+}
 
-  return error.message || "Something went wrong. Please try again.";
+export function mapSupabaseAuthError(error: AuthError | Error | unknown): string {
+  return classifySupabaseAuthError(error).message;
 }
 
 function randomCode() {
@@ -155,7 +287,7 @@ function familyCode() {
 
 function readRoleStorage(): Role | null {
   try {
-    return localStorage.getItem(ROLE_STORAGE_KEY) as Role | null;
+    return normalizeRole(localStorage.getItem(ROLE_STORAGE_KEY));
   } catch {
     return null;
   }
@@ -195,7 +327,19 @@ function writeDemoStorage(data: DemoStoredAuth | null) {
   }
 }
 
-function buildProfile(user: User | null, demo: DemoStoredAuth | null): Profile | null {
+function resolveFullNameFromUser(user: User, dbProfile: DbProfileRow | null): string {
+  const meta = user.user_metadata ?? {};
+  return (
+    dbProfile?.full_name ||
+    (meta["full_name"] as string) ||
+    (meta["fullName"] as string) ||
+    (meta["child_name"] as string) ||
+    user.email?.split("@")[0] ||
+    "User"
+  );
+}
+
+function buildProfile(user: User | null, demo: DemoStoredAuth | null, dbProfile: DbProfileRow | null): Profile | null {
   if (demo) {
     return {
       id: `demo-${demo.role}-${btoa(demo.email).slice(0, 12)}`,
@@ -204,21 +348,19 @@ function buildProfile(user: User | null, demo: DemoStoredAuth | null): Profile |
     };
   }
   if (!user) return null;
-  const meta = user.user_metadata ?? {};
-  const fullName =
-    (meta["full_name"] as string) ||
-    (meta["fullName"] as string) ||
-    (meta["child_name"] as string) ||
-    user.email?.split("@")[0] ||
-    "User";
   return {
     id: user.id,
-    full_name: fullName,
-    email: user.email ?? "",
+    full_name: resolveFullNameFromUser(user, dbProfile),
+    email: dbProfile?.email || user.email || "",
   };
 }
 
-function buildStudent(user: User | null, demo: DemoStoredAuth | null, role: Role | null): StudentProfile | null {
+function buildStudent(
+  user: User | null,
+  demo: DemoStoredAuth | null,
+  role: Role | null,
+  dbStudent: StudentProfile | null,
+): StudentProfile | null {
   if (role !== "student") return null;
   if (demo) {
     return {
@@ -238,6 +380,9 @@ function buildStudent(user: User | null, demo: DemoStoredAuth | null, role: Role
     };
   }
   if (!user) return null;
+  if (dbStudent && dbStudent.user_id === user.id) {
+    return dbStudent;
+  }
   const meta = user.user_metadata ?? {};
   const ageRaw = meta["age"] as number | undefined;
   return {
@@ -248,13 +393,215 @@ function buildStudent(user: User | null, demo: DemoStoredAuth | null, role: Role
     learning_preferences: [],
     interests: [],
     connection_code: (meta["family_code"] as string) ?? randomCode(),
-    onboarded: true,
+    onboarded: false,
     accessibility: {},
     streak_days: 0,
-    last_active_date: new Date().toISOString().split("T")[0] ?? null,
+    last_active_date: null,
     stars: 0,
     rainbow_points: 0,
   };
+}
+
+/**
+ * Ensures the authenticated user has a profile row, user_roles entry, and
+ * role-specific profile row (student_profiles/families, parent_profiles, or
+ * teacher_profiles). Handles accounts created while email confirmation was
+ * pending (where signUp ran without a session).
+ */
+async function syncUserProfileAndRole(
+  authUser: User,
+  options: { fallbackRole?: Role | undefined; strictProfile?: boolean } = {},
+): Promise<{ role: Role; dbProfile: DbProfileRow | null; dbStudent: StudentProfile | null }> {
+  const meta = authUser.user_metadata ?? {};
+  const metaRole = normalizeRole(meta["role"]);
+
+  const { data: existingProfile, error: profileReadError } = await supabase
+    .from("profiles")
+    .select("id, full_name, email, role, child_name, family_code, avatar")
+    .eq("id", authUser.id)
+    .maybeSingle();
+
+  if (profileReadError) {
+    if (isNetworkMessage(profileReadError.message)) {
+      throw new AuthFlowError(
+        "network",
+        "Network error while loading your profile. Please check your connection and try again.",
+      );
+    }
+    console.warn("[Auth] Failed to read profile row:", profileReadError);
+  }
+
+  let dbRole: Role | null = normalizeRole(existingProfile?.role);
+  if (!dbRole) {
+    const { data: userRoleRow } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", authUser.id)
+      .maybeSingle();
+    dbRole = normalizeRole(userRoleRow?.role);
+  }
+
+  const resolvedRole: Role = metaRole ?? dbRole ?? options.fallbackRole ?? "student";
+  let profileRow = (existingProfile as DbProfileRow | null) ?? null;
+
+  const fullName = resolveFullNameFromUser(authUser, profileRow);
+  const fcode = profileRow?.family_code || (meta["family_code"] as string) || familyCode();
+  const childName =
+    resolvedRole === "student" ? (profileRow?.child_name || (meta["child_name"] as string) || fullName) : null;
+
+  if (!profileRow) {
+    const { data: createdProfile, error: profileUpsertError } = await supabase
+      .from("profiles")
+      .upsert(
+        {
+          id: authUser.id,
+          email: authUser.email ?? "",
+          full_name: fullName,
+          role: resolvedRole,
+          child_name: childName,
+          family_code: fcode,
+        },
+        { onConflict: "id" },
+      )
+      .select("id, full_name, email, role, child_name, family_code, avatar")
+      .single();
+
+    if (profileUpsertError) {
+      if (isNetworkMessage(profileUpsertError.message)) {
+        throw new AuthFlowError(
+          "network",
+          "Network error while setting up your profile. Please check your connection and try again.",
+        );
+      }
+      console.warn("[Auth] Could not create missing profile row:", profileUpsertError);
+      if (options.strictProfile) {
+        throw new AuthFlowError(
+          "profile_missing",
+          "Your account profile is missing and could not be initialized. Please try again or contact support.",
+        );
+      }
+    } else {
+      profileRow = createdProfile as DbProfileRow;
+    }
+  } else if (!profileRow.role || (!profileRow.email && authUser.email)) {
+    // Backfill role/email if an older profile row is missing them
+    await supabase
+      .from("profiles")
+      .update({
+        role: profileRow.role ?? resolvedRole,
+        email: profileRow.email || authUser.email || "",
+      })
+      .eq("id", authUser.id);
+  }
+
+  // Ensure user_roles entry exists (non-blocking if duplicate)
+  try {
+    const { data: existingRole } = await supabase
+      .from("user_roles")
+      .select("id")
+      .eq("user_id", authUser.id)
+      .eq("role", resolvedRole)
+      .maybeSingle();
+    if (!existingRole) {
+      const { error: roleInsertError } = await supabase
+        .from("user_roles")
+        .insert({ user_id: authUser.id, role: resolvedRole });
+      if (roleInsertError && roleInsertError.code !== "23505") {
+        console.warn("[Auth] Could not ensure user_roles row:", roleInsertError);
+      }
+    }
+  } catch (err) {
+    console.warn("[Auth] user_roles check failed:", err);
+  }
+
+  let dbStudent: StudentProfile | null = null;
+
+  // Ensure role-specific profile row exists and hydrate student_profiles
+  try {
+    if (resolvedRole === "student") {
+      const { data: sp } = await supabase
+        .from("student_profiles")
+        .select("*")
+        .eq("user_id", authUser.id)
+        .maybeSingle();
+      if (!sp) {
+        const ageVal = typeof meta["age"] === "number" ? meta["age"] : null;
+        const langVal = (meta["language"] as string) || "en";
+        const { data: insertedSp, error: spErr } = await supabase
+          .from("student_profiles")
+          .insert({
+            user_id: authUser.id,
+            age: ageVal,
+            preferred_language: langVal,
+            connection_code: randomCode(),
+          })
+          .select("*")
+          .maybeSingle();
+        if (spErr && spErr.code !== "23505") {
+          console.warn("[Auth] Could not ensure student_profiles row:", spErr);
+        } else if (insertedSp) {
+          dbStudent = insertedSp as unknown as StudentProfile;
+        }
+      } else {
+        dbStudent = sp as unknown as StudentProfile;
+      }
+
+      const { data: fam } = await supabase
+        .from("families")
+        .select("id")
+        .eq("student_id", authUser.id)
+        .maybeSingle();
+      if (!fam) {
+        const { error: famErr } = await supabase.from("families").insert({
+          family_code: fcode,
+          student_id: authUser.id,
+          qr_value: JSON.stringify({ familyCode: fcode }),
+        });
+        if (famErr && famErr.code !== "23505") {
+          console.warn("[Auth] Could not ensure families row:", famErr);
+        }
+      }
+    } else if (resolvedRole === "parent") {
+      const { data: pp } = await supabase
+        .from("parent_profiles")
+        .select("user_id")
+        .eq("user_id", authUser.id)
+        .maybeSingle();
+      if (!pp) {
+        const { error: ppErr } = await supabase.from("parent_profiles").insert({ user_id: authUser.id });
+        if (ppErr && ppErr.code !== "23505") {
+          console.warn("[Auth] Could not ensure parent_profiles row:", ppErr);
+        }
+      }
+    } else if (resolvedRole === "teacher") {
+      const { data: tp } = await supabase
+        .from("teacher_profiles")
+        .select("user_id")
+        .eq("user_id", authUser.id)
+        .maybeSingle();
+      if (!tp) {
+        const { error: tpErr } = await supabase.from("teacher_profiles").insert({
+          user_id: authUser.id,
+          institution: (meta["institution"] as string) || "",
+          teacher_code: randomCode(),
+        });
+        if (tpErr && tpErr.code !== "23505") {
+          console.warn("[Auth] Could not ensure teacher_profiles row:", tpErr);
+        }
+      }
+    }
+  } catch (err) {
+    console.warn("[Auth] Role profile check failed:", err);
+  }
+
+  // Keep user_metadata.role in sync for route-level session guards
+  if (!metaRole) {
+    void supabase.auth.updateUser({ data: { role: resolvedRole } }).catch(() => {
+      /* ignore non-critical metadata sync */
+    });
+  }
+
+  return { role: resolvedRole, dbProfile: profileRow, dbStudent };
 }
 
 export function dashboardPathForRole(role: Role): string {
@@ -269,11 +616,15 @@ export function homePathForRole(role: Role | null): string {
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const { switchScope } = usePrefs();
   const [loading, setLoading] = useState(true);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
+  const [dbProfile, setDbProfile] = useState<DbProfileRow | null>(null);
+  const [dbStudent, setDbStudent] = useState<StudentProfile | null>(null);
   const [demo, setDemo] = useState<DemoStoredAuth | null>(null);
   const [role, setRole] = useState<Role | null>(null);
+  const signingInRef = useRef(false);
 
   useEffect(() => {
     let mounted = true;
@@ -283,31 +634,54 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const savedRole = readRoleStorage();
         const savedDemo = readDemoStorage();
 
-        const { data } = await supabase.auth.getSession();
+        const { data, error } = await supabase.auth.getSession();
+        if (error) {
+          console.error("[Auth] getSession error:", error);
+        }
         const s = data.session;
 
         if (!mounted) return;
 
         if (s) {
+          const metaRole = normalizeRole(s.user.user_metadata?.["role"]);
+          let resolvedRole: Role = metaRole ?? savedRole ?? "student";
+          let syncedProfile: DbProfileRow | null = null;
+          let syncedStudent: StudentProfile | null = null;
+          try {
+            const synced = await syncUserProfileAndRole(s.user, { fallbackRole: savedRole ?? undefined });
+            resolvedRole = synced.role;
+            syncedProfile = synced.dbProfile;
+            syncedStudent = synced.dbStudent;
+          } catch (syncErr) {
+            console.warn("[Auth] Session profile sync error:", syncErr);
+          }
+          if (!mounted) return;
           setSession(s);
           setUser(s.user);
-          const meta = s.user.user_metadata ?? {};
-          const userRole = (meta["role"] as Role) || savedRole || "student";
-          setRole(userRole);
-          writeRoleStorage(userRole);
+          setDbProfile(syncedProfile);
+          setDbStudent(syncedStudent);
+          setRole(resolvedRole);
+          writeRoleStorage(resolvedRole);
           writeDemoStorage(null);
           setDemo(null);
+          switchScope(s.user.id, (syncedStudent?.accessibility as Partial<Prefs> | undefined) ?? null);
         } else if (savedDemo) {
           setSession(null);
           setUser(null);
+          setDbProfile(null);
+          setDbStudent(null);
           setDemo(savedDemo);
           setRole(savedDemo.role);
           writeRoleStorage(savedDemo.role);
+          switchScope("guest");
         } else {
           setSession(null);
           setUser(null);
+          setDbProfile(null);
+          setDbStudent(null);
           setDemo(null);
           setRole(savedRole);
+          switchScope("guest");
         }
       } catch (err) {
         console.error("[Auth] Initialization error:", err);
@@ -322,19 +696,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, s) => {
       if (!mounted) return;
+      // signIn handles its own atomic state update after verifying profile & role
+      if (signingInRef.current) return;
 
       if (s) {
         setSession(s);
         setUser(s.user);
         const meta = s.user.user_metadata ?? {};
-        const userRole = (meta["role"] as Role) || readRoleStorage() || "student";
+        const userRole = normalizeRole(meta["role"]) || readRoleStorage() || "student";
         setRole(userRole);
         writeRoleStorage(userRole);
         writeDemoStorage(null);
         setDemo(null);
+
+        void syncUserProfileAndRole(s.user, { fallbackRole: userRole })
+          .then((synced) => {
+            if (!mounted || signingInRef.current) return;
+            setDbProfile(synced.dbProfile);
+            setDbStudent(synced.dbStudent);
+            setRole(synced.role);
+            writeRoleStorage(synced.role);
+            switchScope(s.user.id, (synced.dbStudent?.accessibility as Partial<Prefs> | undefined) ?? null);
+          })
+          .catch((err) => {
+            console.warn("[Auth] Background profile sync error:", err);
+          });
       } else {
         setSession(null);
         setUser(null);
+        setDbProfile(null);
+        setDbStudent(null);
+        switchScope("guest");
         const savedDemo = readDemoStorage();
         if (savedDemo) {
           setDemo(savedDemo);
@@ -350,17 +742,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       mounted = false;
       subscription.unsubscribe();
     };
-  }, []);
+  }, [switchScope]);
 
   const signUp = useCallback(async (data: SignUpData) => {
-    const full_name = data.fullName;
-    const child_name = data.role === "student" ? data.fullName : undefined;
+    const cleanEmail = data.email.trim();
+    const full_name = data.fullName.trim();
+    const child_name = data.role === "student" ? full_name : undefined;
     const fcode = familyCode();
+    const emailRedirectTo = typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
 
     const { data: authData, error } = await supabase.auth.signUp({
-      email: data.email,
+      email: cleanEmail,
       password: data.password,
       options: {
+        ...(emailRedirectTo ? { emailRedirectTo } : {}),
         data: {
           full_name,
           fullName: full_name,
@@ -375,45 +770,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     if (error) {
-      const friendly = mapSupabaseAuthError(error);
-      throw new Error(friendly);
+      const classified = classifySupabaseAuthError(error);
+      throw new AuthFlowError(classified.code, classified.message);
     }
 
     const createdUser = authData.user;
     const createdSession = authData.session;
     const emailConfirmationRequired = !createdSession && !!createdUser;
 
-    if (createdUser) {
-      try {
-        const { error: insertError } = await supabase.from("profiles").insert({
-          id: createdUser.id,
-          full_name,
-          role: data.role,
-          child_name: child_name ?? null,
-          family_code: fcode,
-        });
-        if (insertError) {
-          console.warn("[Auth] Could not create profile row (table may not exist yet):", insertError);
-        }
-      } catch (insertErr) {
-        console.warn("[Auth] Profile insert exception:", insertErr);
-      }
-
-      if (data.role === "student") {
-        try {
-          const qrValue = JSON.stringify({ familyCode: fcode });
-          const { error: familyError } = await supabase.from("families").insert({
-            family_code: fcode,
-            student_id: createdUser.id,
-            qr_value: qrValue,
-          });
-          if (familyError) {
-            console.warn("[Auth] Could not create families row (table may not exist yet):", familyError);
-          }
-        } catch (familyErr) {
-          console.warn("[Auth] Families insert exception:", familyErr);
-        }
-      }
+    // Only write RLS-protected profile rows when an authenticated session is immediately available.
+    // When email confirmation is required, syncUserProfileAndRole() creates them on first verified sign-in.
+    if (createdUser && createdSession) {
+      await syncUserProfileAndRole(createdUser, { fallbackRole: data.role });
     }
 
     return {
@@ -424,36 +792,79 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const signIn = useCallback(async (data: SignInData): Promise<Role> => {
-    const { data: authData, error } = await supabase.auth.signInWithPassword({
-      email: data.email,
-      password: data.password,
+    const cleanEmail = data.email.trim();
+    signingInRef.current = true;
+    try {
+      const { data: authData, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password: data.password,
+      });
+
+      if (error) {
+        const classified = classifySupabaseAuthError(error);
+        throw new AuthFlowError(classified.code, classified.message);
+      }
+
+      const s = authData.session;
+      if (!s || !s.user) {
+        throw new AuthFlowError("unknown", "Login succeeded without an active session. Please try again.");
+      }
+
+      let synced: { role: Role; dbProfile: DbProfileRow | null; dbStudent: StudentProfile | null };
+      try {
+        synced = await syncUserProfileAndRole(s.user, {
+          fallbackRole: data.role,
+          strictProfile: true,
+        });
+      } catch (profileErr) {
+        // Clear partial session if profile loading/creation failed so user isn't half-logged-in
+        try {
+          await supabase.auth.signOut();
+        } catch {
+          /* ignore */
+        }
+        throw profileErr;
+      }
+
+      writeDemoStorage(null);
+      setDemo(null);
+      setSession(s);
+      setUser(s.user);
+      setDbProfile(synced.dbProfile);
+      setDbStudent(synced.dbStudent);
+      writeRoleStorage(synced.role);
+      setRole(synced.role);
+      switchScope(s.user.id, (synced.dbStudent?.accessibility as Partial<Prefs> | undefined) ?? null);
+
+      return synced.role;
+    } catch (err) {
+      const classified = classifySupabaseAuthError(err);
+      throw new AuthFlowError(classified.code, classified.message);
+    } finally {
+      signingInRef.current = false;
+    }
+  }, [switchScope]);
+
+  const resendVerificationEmail = useCallback(async (email: string) => {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      throw new AuthFlowError("unknown", "Please enter your email address first.");
+    }
+    const emailRedirectTo = typeof window !== "undefined" ? `${window.location.origin}/login` : undefined;
+    const { error } = await supabase.auth.resend({
+      type: "signup",
+      email: cleanEmail,
+      ...(emailRedirectTo ? { options: { emailRedirectTo } } : {}),
     });
-
     if (error) {
-      const friendly = mapSupabaseAuthError(error);
-      throw new Error(friendly);
+      const classified = classifySupabaseAuthError(error);
+      throw new AuthFlowError(classified.code, classified.message);
     }
-
-    const s = authData.session;
-    if (!s || !s.user) {
-      throw new Error("Login failed. Please try again.");
-    }
-
-    const meta = s.user.user_metadata ?? {};
-    const userRole = (meta["role"] as Role) || readRoleStorage() || "student";
-    writeRoleStorage(userRole);
-    setRole(userRole);
-
-    return userRole;
   }, []);
 
   const login = useCallback(
-    async (email: string, password: string, role: Role) => {
-      const resolvedRole = await signIn({ email, password });
-      if (resolvedRole !== role) {
-        writeRoleStorage(role);
-        setRole(role);
-      }
+    async (email: string, password: string, selectedRole: Role) => {
+      await signIn({ email, password, role: selectedRole });
     },
     [signIn],
   );
@@ -502,7 +913,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     setSession(null);
     setUser(null);
-  }, []);
+    setDbProfile(null);
+    setDbStudent(null);
+    switchScope("guest");
+  }, [switchScope]);
 
   const switchRole = useCallback(async (newRole: Role) => {
     writeRoleStorage(newRole);
@@ -514,6 +928,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     writeRoleStorage(null);
     setDemo(null);
     setRole(null);
+    setDbProfile(null);
+    setDbStudent(null);
+    switchScope("guest");
     try {
       await supabase.auth.signOut();
     } catch (err) {
@@ -522,20 +939,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(null);
     setUser(null);
     await router.navigate({ to: "/", replace: true });
-  }, [router]);
+  }, [router, switchScope]);
 
   const refresh = useCallback(async () => {
     const savedRole = readRoleStorage();
     const savedDemo = readDemoStorage();
     try {
-      const { data } = await supabase.auth.refreshSession();
+      const { data } = await supabase.auth.getSession();
       if (data.session) {
         setSession(data.session);
         setUser(data.session.user);
-        const meta = data.session.user.user_metadata ?? {};
-        const userRole = (meta["role"] as Role) || savedRole || "student";
-        setRole(userRole);
-        writeRoleStorage(userRole);
+        const synced = await syncUserProfileAndRole(data.session.user, {
+          fallbackRole: savedRole ?? undefined,
+        });
+        setDbProfile(synced.dbProfile);
+        setDbStudent(synced.dbStudent);
+        setRole(synced.role);
+        writeRoleStorage(synced.role);
+        switchScope(
+          data.session.user.id,
+          (synced.dbStudent?.accessibility as Partial<Prefs> | undefined) ?? null,
+        );
       }
     } catch {
       if (savedDemo) {
@@ -543,12 +967,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setRole(savedDemo.role);
       }
     }
-  }, []);
+  }, [switchScope]);
 
   const value = useMemo<AuthContextValue>(() => {
     const isLoggedIn = !!user || !!demo;
-    const profile = buildProfile(user, demo);
-    const student = buildStudent(user, demo, role);
+    const profile = buildProfile(user, demo, dbProfile);
+    const student = buildStudent(user, demo, role, dbStudent);
     return {
       loading,
       isLoggedIn,
@@ -560,6 +984,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       signUp,
       signIn,
+      resendVerificationEmail,
       signOut,
       login,
       signup,
@@ -567,7 +992,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       switchRole,
       refresh,
     };
-  }, [loading, session, user, demo, role, signUp, signIn, signOut, login, signup, demoLogin, switchRole, refresh]);
+  }, [
+    loading,
+    session,
+    user,
+    dbProfile,
+    dbStudent,
+    demo,
+    role,
+    signUp,
+    signIn,
+    resendVerificationEmail,
+    signOut,
+    login,
+    signup,
+    demoLogin,
+    switchRole,
+    refresh,
+  ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
+import { toast } from "sonner";
 import {
   Accessibility,
   Menu,
@@ -14,6 +15,7 @@ import {
   BookA,
 } from "lucide-react";
 import { PlayButton } from "./PlayButton";
+import { usePrefs, type Prefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -25,30 +27,20 @@ const links = [
   { label: "FAQ", href: "#faq" },
 ];
 
-type Toggle = { id: string; label: string; icon: typeof Sun; className: string };
+type Toggle = { id: keyof Pick<Prefs, "dark" | "contrast" | "dyslexia">; label: string; icon: typeof Sun };
 
 const toggles: Toggle[] = [
-  { id: "dark", label: "Dark mode", icon: Moon, className: "dark" },
-  { id: "contrast", label: "High contrast", icon: Contrast, className: "high-contrast" },
-  { id: "dyslexia", label: "Dyslexia-friendly font", icon: BookA, className: "dyslexia-mode" },
+  { id: "dark", label: "Dark mode", icon: Moon },
+  { id: "contrast", label: "High contrast", icon: Contrast },
+  { id: "dyslexia", label: "OpenDyslexic font", icon: BookA },
 ];
 
 export function Nav() {
   const navigate = useNavigate();
+  const { prefs, toggle, setPref } = usePrefs();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState(false);
-  const [active, setActive] = useState<string[]>([]);
-  const [textScale, setTextScale] = useState(100);
   const [listening, setListening] = useState(false);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    for (const t of toggles) root.classList.toggle(t.className, active.includes(t.id));
-    root.style.fontSize = `${textScale}%`;
-  }, [active, textScale]);
-
-  const toggle = (id: string) =>
-    setActive((prev) => (prev.includes(id) ? prev.filter((v) => v !== id) : [...prev, id]));
 
   const startVoice = () => {
     const w = window as unknown as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
@@ -61,7 +53,7 @@ export function Nav() {
         })
       | undefined;
     if (!Ctor) {
-      alert("Voice navigation is not supported in this browser yet.");
+      toast.info("Voice navigation isn't supported in this browser yet.");
       return;
     }
     const recognition = new Ctor();
@@ -177,8 +169,8 @@ export function Nav() {
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {toggles.map((t) => {
-                const Icon = t.id === "dark" && active.includes("dark") ? Sun : t.icon;
-                const on = active.includes(t.id);
+                const on = Boolean(prefs[t.id]);
+                const Icon = t.id === "dark" && on ? Sun : t.icon;
                 return (
                   <button
                     key={t.id}
@@ -205,12 +197,12 @@ export function Nav() {
                   min={90}
                   max={135}
                   step={5}
-                  value={textScale}
-                  onChange={(e) => setTextScale(Number(e.target.value))}
+                  value={prefs.textScale}
+                  onChange={(e) => setPref("textScale", Number(e.target.value))}
                   aria-label="Adjust text size"
                   className="w-28 accent-[var(--sky)]"
                 />
-                <span className="text-sm font-bold text-muted-foreground">{textScale}%</span>
+                <span className="text-sm font-bold text-muted-foreground">{prefs.textScale}%</span>
               </div>
             </div>
           </motion.section>

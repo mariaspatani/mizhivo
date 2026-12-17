@@ -4,6 +4,7 @@ import { motion } from "framer-motion";
 import { PlayButton, playButtonVariants } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { FamilyQRCard } from "@/components/app/FamilyQRCard";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import { getOrCreateFamily } from "@/lib/family";
 import { cn } from "@/lib/utils";
@@ -80,7 +81,7 @@ const studentCards: {
 
 function StudentDashboard() {
   const { profile, student, user } = useAuth();
-  const name = profile?.full_name ?? "Aarav";
+  const name = profile?.full_name ?? "Friend";
   const firstName = name.split(" ")[0] ?? name;
 
   const { data: family } = useQuery({
@@ -88,6 +89,21 @@ function StudentDashboard() {
     enabled: Boolean(user?.id),
     queryFn: () => getOrCreateFamily(user!.id),
     staleTime: Infinity,
+  });
+
+  const { data: assignments = [] } = useQuery({
+    queryKey: ["student-assignments", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("assignments")
+        .select("id, kind, ref_slug, title, note, status, created_at")
+        .eq("student_id", user!.id)
+        .eq("status", "pending")
+        .order("created_at", { ascending: false })
+        .limit(5);
+      return data ?? [];
+    },
   });
 
   return (
@@ -111,19 +127,19 @@ function StudentDashboard() {
             <div className="flex flex-wrap gap-3">
               <div className="glass rounded-3xl px-5 py-4 text-center">
                 <p className="text-2xl font-extrabold text-foreground">
-                  ⭐ {student?.stars ?? 120}
+                  ⭐ {student?.stars ?? 0}
                 </p>
                 <p className="text-xs font-bold text-muted-foreground">Stars</p>
               </div>
               <div className="glass rounded-3xl px-5 py-4 text-center">
                 <p className="text-2xl font-extrabold text-foreground">
-                  🔥 {student?.streak_days ?? 3}
+                  🔥 {student?.streak_days ?? 0}
                 </p>
                 <p className="text-xs font-bold text-muted-foreground">Day streak</p>
               </div>
               <div className="glass rounded-3xl px-5 py-4 text-center">
                 <p className="text-2xl font-extrabold text-foreground">
-                  🌈 {student?.rainbow_points ?? 45}
+                  🌈 {student?.rainbow_points ?? 0}
                 </p>
                 <p className="text-xs font-bold text-muted-foreground">Rainbow pts</p>
               </div>
@@ -136,9 +152,50 @@ function StudentDashboard() {
             <Link to="/student/practice" className={playButtonVariants({ tone: "mint" })}>
               🎯 Start practicing
             </Link>
+            <Link to="/student/onboarding" className={playButtonVariants({ tone: "glass" })}>
+              ✨ Personalise profile
+            </Link>
           </div>
         </div>
       </Panel>
+
+      {student && !student.onboarded ? (
+        <Panel className="bg-sun/20">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <h2 className="font-display text-xl font-extrabold">Let&apos;s personalise AbleVerse for you! 🌈</h2>
+              <p className="mt-1 text-sm font-bold text-muted-foreground">
+                Tell Lumi your interests, preferred language, and comfort settings in 5 quick steps.
+              </p>
+            </div>
+            <Link to="/student/onboarding" className={playButtonVariants({ tone: "sky" })}>
+              Start Onboarding →
+            </Link>
+          </div>
+        </Panel>
+      ) : null}
+
+      {assignments.length > 0 ? (
+        <Panel className="bg-grape/10">
+          <h2 className="font-display text-xl font-extrabold">📋 From Your Teacher</h2>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {assignments.map((a) => (
+              <li key={a.id} className="flex items-center justify-between gap-3 rounded-2xl bg-card px-4 py-3">
+                <div className="min-w-0">
+                  <p className="truncate font-display font-extrabold">{a.title}</p>
+                  {a.note ? <p className="truncate text-xs font-bold text-muted-foreground">{a.note}</p> : null}
+                </div>
+                <Link
+                  to={a.kind === "assessment" ? "/student/assessments" : "/student/practice"}
+                  className={cn(playButtonVariants({ tone: "sky" }), "!h-10 !min-h-10 !px-4 text-xs shrink-0")}
+                >
+                  Open →
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      ) : null}
 
       <PageHeader
         emoji="👨‍👩‍👧"

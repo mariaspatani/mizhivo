@@ -332,11 +332,11 @@
   }
 
   .dyslexia-mode {
-    --font-display: "Lexend", ui-rounded, system-ui, sans-serif;
-    --font-body: "Lexend", ui-rounded, system-ui, sans-serif;
+    --font-display: "OpenDyslexic", "Lexend", ui-rounded, system-ui, sans-serif;
+    --font-body: "OpenDyslexic", "Lexend", ui-rounded, system-ui, sans-serif;
     letter-spacing: 0.02em;
-    word-spacing: 0.12em;
-    line-height: 1.8;
+    word-spacing: 0.14em;
+    line-height: 1.85;
   }
 
   .high-contrast {
@@ -389,5 +389,12 @@
   .keyboard-nav *:focus-visible {
     outline: 4px solid var(--sky);
     outline-offset: 3px;
+  }
+
+  .large-buttons button,
+  .large-buttons a[role="button"] {
+    min-height: 3.5rem;
+    padding-inline: 1.35rem;
+    font-size: 1.05rem;
   }
 }

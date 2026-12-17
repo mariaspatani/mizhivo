@@ -9,6 +9,7 @@ import { PlayButton, playButtonVariants } from "@/components/ableverse/PlayButto
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { QRCodeScanner } from "@/components/app/QRCodeScanner";
 import { Confetti } from "@/components/app/Confetti";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
   fetchLinkedChildren,
@@ -21,7 +22,7 @@ import {
 } from "@/lib/family";
 import { fetchPracticeResults, notify, type PracticeResult } from "@/lib/data";
 import { cn } from "@/lib/utils";
-import { Sparkles, QrCode, Keyboard, Unlink, BookOpen, Target, Activity, Star, Flame, Zap } from "lucide-react";
+import { Sparkles, QrCode, Keyboard, Unlink, BookOpen, Target, Activity, Star, Flame, Zap, Check, Plus, Trash2 } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/parent/dashboard")({
   component: ParentDashboard,
@@ -66,6 +67,34 @@ function ParentDashboard() {
   const activeConnections = linkedChildren.filter(
     (c) => c.status === "accepted" || c.status === "pending",
   );
+
+  const { data: aggregateStats } = useQuery({
+    queryKey: ["parent-hero-stats", activeConnections.map((c) => c.student_id).join(",")],
+    enabled: activeConnections.length > 0,
+    queryFn: async () => {
+      const summaries = await Promise.all(
+        activeConnections.map(async (c) => {
+          const [details, practice] = await Promise.all([
+            fetchChildDetails(c.student_id),
+            fetchPracticeResults(c.student_id),
+          ]);
+          return {
+            stars: details?.stars ?? 0,
+            streak: details?.streak_days ?? 0,
+            activities: practice.length,
+          };
+        }),
+      );
+      return summaries.reduce(
+        (acc, item) => ({
+          stars: acc.stars + item.stars,
+          streak: Math.max(acc.streak, item.streak),
+          activities: acc.activities + item.activities,
+        }),
+        { stars: 0, streak: 0, activities: 0 },
+      );
+    },
+  });
 
   const connectMutation = useMutation({
     mutationFn: async (familyCode: string) => {
@@ -160,21 +189,21 @@ function ParentDashboard() {
             <div className="glass rounded-3xl p-5 text-center">
               <p className="font-display text-4xl font-extrabold text-foreground">⭐</p>
               <p className="mt-1 font-display text-2xl font-extrabold text-foreground">
-                {activeConnections.length ? "—" : 0}
+                {aggregateStats?.stars ?? 0}
               </p>
-              <p className="text-xs font-bold text-muted-foreground">Stars this week</p>
+              <p className="text-xs font-bold text-muted-foreground">Total stars</p>
             </div>
             <div className="glass rounded-3xl p-5 text-center">
               <p className="font-display text-4xl font-extrabold text-foreground">🔥</p>
               <p className="mt-1 font-display text-2xl font-extrabold text-foreground">
-                {activeConnections.length ? "—" : 0}
+                {aggregateStats?.streak ?? 0}
               </p>
-              <p className="text-xs font-bold text-muted-foreground">Day streak</p>
+              <p className="text-xs font-bold text-muted-foreground">Best streak</p>
             </div>
             <div className="glass rounded-3xl p-5 text-center">
               <p className="font-display text-4xl font-extrabold text-foreground">🎯</p>
               <p className="mt-1 font-display text-2xl font-extrabold text-foreground">
-                {activeConnections.length ? "—" : 0}
+                {aggregateStats?.activities ?? 0}
               </p>
               <p className="text-xs font-bold text-muted-foreground">Activities done</p>
             </div>
@@ -396,7 +425,7 @@ function ParentDashboard() {
       <PageHeader
         emoji="🌱"
         title="Your Parent Dashboard"
-        subtitle="Everything you need, in one warm place. Detailed features are on the way!"
+        subtitle="Everything you need to guide and celebrate your child in one warm place."
       />
 
       <DashboardQuickCards />
@@ -415,7 +444,9 @@ function LinkedChildPanel({
   parentName: string;
   onDisconnected: () => void;
 }) {
+  const { user } = useAuth();
   const [showDisconnect, setShowDisconnect] = useState(false);
+  const [newGoal, setNewGoal] = useState("");
 
   const { data: details } = useQuery<ChildDetails | null>({
     queryKey: ["child-details", child.student_id],
@@ -429,10 +460,54 @@ function LinkedChildPanel({
     staleTime: 60_000,
   });
 
+  const { data: goals = [], refetch: refetchGoals } = useQuery({
+    queryKey: ["child-goals", child.student_id],
+    queryFn: async () => {
+      const { data } = await supabase
+        .from("learning_goals")
+        .select("id, title, target, done, created_at")
+        .eq("student_id", child.student_id)
+        .order("created_at", { ascending: false })
+        .limit(8);
+      return data ?? [];
+    },
+  });
+
   const readingProgress = computeReadingProgress(practice);
   const lastPractice = practice[0];
   const childName = details?.full_name ?? child.full_name;
   const shortName = childName.split(" ")[0] ?? childName;
+  const completedGoals = goals.filter((g) => g.done).length;
+  const goalPct = goals.length ? Math.round((completedGoals / goals.length) * 100) : 0;
+
+  async function addGoal(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = newGoal.trim();
+    if (!clean || !user?.id) return;
+    const { error } = await supabase.from("learning_goals").insert({
+      student_id: child.student_id,
+      created_by: user.id,
+      title: clean,
+      target: "Daily routine",
+    });
+    if (error) {
+      toast.error("Couldn't save that goal.");
+      return;
+    }
+    setNewGoal("");
+    await refetchGoals();
+    toast.success("Added to today's routine & goals! 🌱");
+  }
+
+  async function toggleGoal(goalId: string, done: boolean) {
+    await supabase.from("learning_goals").update({ done: !done }).eq("id", goalId);
+    await refetchGoals();
+  }
+
+  async function deleteGoal(goalId: string) {
+    await supabase.from("learning_goals").delete().eq("id", goalId);
+    await refetchGoals();
+  }
 
   async function handleDisconnect() {
     try {
@@ -477,7 +552,13 @@ function LinkedChildPanel({
                 />
                 <div className="relative grid size-20 place-items-center overflow-hidden rounded-3xl bg-gradient-to-br from-sky to-mint font-display text-2xl font-extrabold text-primary-foreground">
                   {details?.avatar ? (
-                    <img src={details.avatar} alt="" className="size-full object-cover" />
+                    details.avatar.startsWith("http") || details.avatar.startsWith("/") ? (
+                      <img src={details.avatar} alt="" className="size-full object-cover" />
+                    ) : (
+                      <span className="text-4xl" aria-hidden="true">
+                        {details.avatar}
+                      </span>
+                    )
                   ) : (
                     initialsOf(childName)
                   )}
@@ -584,23 +665,68 @@ function LinkedChildPanel({
 
           <div className="mt-6 grid gap-4 md:grid-cols-3">
             <div className="rounded-[1.5rem] bg-card/70 p-5">
-              <div className="flex items-center gap-2">
-                <Target className="size-5 text-grape" aria-hidden="true" />
-                <p className="font-display text-lg font-extrabold">Today&apos;s mission</p>
-              </div>
-              <div className="mt-3 flex items-start gap-3 rounded-2xl bg-gradient-to-br from-grape/15 to-sky/10 p-4">
-                <span className="grid size-11 place-items-center rounded-2xl bg-white text-2xl shadow-sm">
-                  {todayMission.icon}
-                </span>
-                <div>
-                  <p className="font-display text-base font-extrabold">{todayMission.title}</p>
-                  <p className="text-xs font-bold text-muted-foreground">{todayMission.desc}</p>
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <Target className="size-5 text-grape" aria-hidden="true" />
+                  <p className="font-display text-lg font-extrabold">Learning goals & routine</p>
                 </div>
+                {goals.length > 0 ? (
+                  <span className="text-xs font-extrabold text-primary">{goalPct}%</span>
+                ) : null}
               </div>
-              <div className="mt-3">
-                <p className="text-xs font-extrabold text-muted-foreground">Progress</p>
-                <Progress value={30 + index * 20} className="mt-2 h-3" />
-              </div>
+              <form onSubmit={(e) => void addGoal(e)} className="mt-3 flex gap-2">
+                <input
+                  value={newGoal}
+                  onChange={(e) => setNewGoal(e.target.value)}
+                  placeholder="Add e.g. Read 10 mins…"
+                  className="min-h-10 flex-1 rounded-full bg-background px-3 text-xs font-bold outline-none focus-visible:ring-2 focus-visible:ring-sky"
+                />
+                <button
+                  type="submit"
+                  aria-label="Add learning goal"
+                  className="grid size-10 shrink-0 place-items-center rounded-full bg-sky text-primary-foreground hover:brightness-105"
+                >
+                  <Plus className="size-4" />
+                </button>
+              </form>
+              {goals.length > 0 ? (
+                <ul className="mt-3 space-y-1.5">
+                  {goals.slice(0, 4).map((g) => (
+                    <li key={g.id} className="flex items-center gap-2 rounded-xl bg-background/80 px-3 py-2 text-xs font-bold">
+                      <button
+                        type="button"
+                        onClick={() => void toggleGoal(g.id, g.done)}
+                        aria-label={`Mark ${g.title} ${g.done ? "incomplete" : "complete"}`}
+                        className={cn(
+                          "grid size-5 shrink-0 place-items-center rounded-full border",
+                          g.done ? "border-mint bg-mint text-mint-foreground" : "border-border",
+                        )}
+                      >
+                        {g.done ? <Check className="size-3" /> : null}
+                      </button>
+                      <span className={cn("flex-1 truncate", g.done && "line-through opacity-60")}>{g.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => void deleteGoal(g.id)}
+                        aria-label={`Remove ${g.title}`}
+                        className="text-muted-foreground hover:text-coral"
+                      >
+                        <Trash2 className="size-3.5" />
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="mt-3 flex items-start gap-3 rounded-2xl bg-gradient-to-br from-grape/15 to-sky/10 p-3">
+                  <span className="grid size-9 place-items-center rounded-xl bg-white text-xl shadow-sm">
+                    {todayMission.icon}
+                  </span>
+                  <div>
+                    <p className="font-display text-sm font-extrabold">{todayMission.title}</p>
+                    <p className="text-xs font-bold text-muted-foreground">Add a goal above to track daily wins!</p>
+                  </div>
+                </div>
+              )}
             </div>
 
             <div className="rounded-[1.5rem] bg-card/70 p-5">
@@ -796,9 +922,6 @@ function DashboardQuickCards() {
                 <span className="text-4xl" aria-hidden="true">
                   {card.emoji}
                 </span>
-                <Badge className="bg-sun/80 text-sun-foreground border-0 font-extrabold">
-                  Coming in Phase 3
-                </Badge>
               </div>
               <h2 className="mt-4 font-display text-xl font-extrabold text-foreground">
                 {card.title}
@@ -807,7 +930,7 @@ function DashboardQuickCards() {
                 {card.subtitle}
               </p>
               <div className="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-primary group-hover:gap-3 transition-all">
-                Preview <span aria-hidden="true">→</span>
+                Open <span aria-hidden="true">→</span>
               </div>
             </Panel>
           </Link>

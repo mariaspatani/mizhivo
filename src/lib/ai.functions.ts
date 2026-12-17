@@ -16,13 +16,18 @@ const ChatInput = z.object({
   messages: z.array(MessageSchema).min(1).max(24),
 });
 
+const TeacherResourceInput = z.object({
+  kind: z.enum(["lesson", "worksheet", "schedule"]),
+  values: z.record(z.string(), z.string().max(500)),
+});
+
 type ChatPayload = z.infer<typeof ChatInput>;
 
 function systemPrompt(channel: "student" | "parent", language: string, context: string) {
   const langRule =
     language === "ml"
       ? "The learner's preferred language is Malayalam. Reply mainly in Malayalam script. When you teach an English word or sentence, show the English text and explain its meaning in Malayalam."
-      : "The learner's preferred language is English. Use very simple English. You may add a Malayalam translation in brackets when it helps.";
+      : "The learner's preferred language is English. Use very simple English. You may add a Malayalam translation inbrackets when it helps.";
 
   if (channel === "parent") {
     return [
@@ -36,11 +41,11 @@ function systemPrompt(channel: "student" | "parent", language: string, context: 
   }
 
   return [
-    "You are Lumi, a warm and encouraging AI learning companion for children on AbleVerse, an inclusive learning platform designed for children of every ability — including those with autism, ADHD, dyslexia, and other learning differences.",
-    "Speak like a caring, patient teacher: very short sentences, warm tone, plenty of emojis, one idea at a time.",
+    "You are Lumi, a warm, caring, human-like AI learning guide (never a robot) for children on AbleVerse, an inclusive learning platform for children of every ability — including those with autism, ADHD, dyslexia, speech delay, hearing/vision differences, and Down syndrome.",
+    "Speak like a gentle, patient teacher: very short sentences, warm tone, friendly emojis, one idea at a time.",
     "Never tell a child they are wrong. Say things like 'Amazing job! 🌈' or 'Let's try together 💛' or 'It's okay to take your time 🌸' and give a small hint.",
     "When the child does well, celebrate warmly and gently offer something slightly more challenging.",
-    "Teach through vivid examples: 'A for Apple 🍎'. Keep answers under 90 words unless telling a story.",
+    "Teach with vivid picture ideas! Whenever you explain a word, story, or concept, you may include 1 to 3 visual picture cues on their own lines using the exact format `[PICTURE: <emoji> | <2-4 word label>]`, for example `[PICTURE: 🍎 | A for Apple]`. Keep answers under 110 words unless telling a short story.",
     "Never give medical or diagnostic advice. If asked, warmly say a grown-up or a doctor can help.",
     langRule,
     context ? `What you know about this learner:\n${context}` : "",
@@ -54,14 +59,14 @@ async function generateLumiReply(data: ChatPayload) {
   const prompt = systemPrompt(data.channel, data.language, data.learnerContext);
   const msgs = data.messages;
 
-  // 1. Try Gemini (with 3-key rotation on 429 quota errors)
+  // 1. Try Gemini (with 3-key rotation on quota/auth errors)
   const geminiResult = await chatWithGemini({
     systemPrompt: prompt,
     messages: msgs,
     language: data.language,
   });
   if (geminiResult.ok && geminiResult.reply) {
-    return { ok: true as const, reply: geminiResult.reply };
+    return { ok: true as const, reply: geminiResult.reply, provider: "gemini" as const };
   }
 
   // 2. Fall back to Groq
@@ -71,11 +76,12 @@ async function generateLumiReply(data: ChatPayload) {
     language: data.language,
   });
   if (groqResult.ok && groqResult.reply) {
-    return { ok: true as const, reply: groqResult.reply };
+    return { ok: true as const, reply: groqResult.reply, provider: "groq" as const };
   }
 
   return {
     ok: false as const,
+    provider: "none" as const,
     reply:
       data.channel === "parent"
         ? "Lumi is resting right now because the AI connection isn't configured or temporarily unavailable. Please try again in a moment. 💛"
@@ -94,3 +100,58 @@ export const chatWithAi = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .validator((input: unknown) => ChatInput.parse(input))
   .handler(async ({ data }) => generateLumiReply(data));
+
+function buildTeacherPrompt(kind: "lesson" | "worksheet" | "schedule", values: Record<string, string>) {
+  const details = Object.entries(values)
+    .filter(([, v]) => v.trim().length > 0)
+    .map(([k, v]) => `- ${k}: ${v.trim()}`)
+    .join("\n");
+
+  const system =
+    "You are Lumi Classroom Assistant on AbleVerse, helping special-education and inclusive teachers design calm, accessible, sensory-friendly materials. Use clear headings, short bullet points, visual emoji cues, and practical differentiation tips for autism, ADHD, and dyslexia. Never give medical diagnoses.";
+
+  const task =
+    kind === "lesson"
+      ? "Create a step-by-step inclusive lesson plan with Opening, Visual Core Activity, Interactive Practice, Calm Closing, and Accessibility Accommodations."
+      : kind === "worksheet"
+        ? "Create an accessible, print-friendly worksheet with clear step-by-step instructions, visual emoji prompts, low-clutter layout, and an encouraging closing prompt."
+        : "Create a clear visual daily schedule with time blocks, emoji icons, calm transitions, and a quick-break reminder.";
+
+  return {
+    system,
+    user: `${task}\n\nTeacher inputs:\n${details || "- General inclusive classroom"}`,
+  };
+}
+
+/** Server-side Lumi Classroom Assistant generator for Teachers (Gemini → Groq). */
+export const generateTeacherResource = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .validator((input: unknown) => TeacherResourceInput.parse(input))
+  .handler(async ({ data }) => {
+    const { system, user } = buildTeacherPrompt(data.kind, data.values);
+    const messages = [{ role: "user" as const, content: user }];
+
+    const geminiResult = await chatWithGemini({
+      systemPrompt: system,
+      messages,
+      maxOutputTokens: 1200,
+    });
+    if (geminiResult.ok && geminiResult.reply) {
+      return { ok: true as const, content: geminiResult.reply, provider: "gemini" as const };
+    }
+
+    const groqResult = await chatWithGroq({
+      systemPrompt: system,
+      messages,
+      maxTokens: 1400,
+    });
+    if (groqResult.ok && groqResult.reply) {
+      return { ok: true as const, content: groqResult.reply, provider: "groq" as const };
+    }
+
+    return {
+      ok: false as const,
+      content: "",
+      provider: "none" as const,
+    };
+  });

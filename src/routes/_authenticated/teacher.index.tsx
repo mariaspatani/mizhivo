@@ -1,8 +1,11 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { fetchTeacherRoster } from "@/lib/teacher";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/teacher/")({
@@ -63,9 +66,33 @@ const teacherCards: {
 ];
 
 function TeacherHome() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  const teacherId = user?.id;
   const name = profile?.full_name ?? "Educator";
   const firstName = name.split(" ")[0] ?? name;
+
+  const { data: roster = [] } = useQuery({
+    queryKey: ["teacher-roster", teacherId],
+    enabled: Boolean(teacherId),
+    queryFn: () => fetchTeacherRoster(teacherId!),
+  });
+
+  const { data: stats } = useQuery({
+    queryKey: ["teacher-dashboard-stats", teacherId],
+    enabled: Boolean(teacherId),
+    queryFn: async () => {
+      const [classesRes, assignRes] = await Promise.all([
+        supabase.from("classes").select("id", { count: "exact", head: true }).eq("teacher_id", teacherId!),
+        supabase.from("assignments").select("id, status").eq("assigned_by", teacherId!),
+      ]);
+      const rows = assignRes.data ?? [];
+      return {
+        classes: classesRes.count ?? 0,
+        assignments: rows.length,
+        completed: rows.filter((r) => r.status === "completed").length,
+      };
+    },
+  });
 
   return (
     <div className="grid gap-6">
@@ -86,19 +113,19 @@ function TeacherHome() {
           </div>
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 lg:grid-cols-2">
             <div className="glass rounded-3xl p-4 text-center">
-              <p className="font-display text-3xl font-extrabold text-foreground">🧒 12</p>
+              <p className="font-display text-3xl font-extrabold text-foreground">🧒 {roster.length}</p>
               <p className="mt-1 text-xs font-bold text-muted-foreground">Students</p>
             </div>
             <div className="glass rounded-3xl p-4 text-center">
-              <p className="font-display text-3xl font-extrabold text-foreground">🏫 2</p>
+              <p className="font-display text-3xl font-extrabold text-foreground">🏫 {stats?.classes ?? 0}</p>
               <p className="mt-1 text-xs font-bold text-muted-foreground">Classes</p>
             </div>
             <div className="glass rounded-3xl p-4 text-center">
-              <p className="font-display text-3xl font-extrabold text-foreground">📋 8</p>
+              <p className="font-display text-3xl font-extrabold text-foreground">📋 {stats?.assignments ?? 0}</p>
               <p className="mt-1 text-xs font-bold text-muted-foreground">Assignments</p>
             </div>
             <div className="glass rounded-3xl p-4 text-center">
-              <p className="font-display text-3xl font-extrabold text-foreground">✅ 3</p>
+              <p className="font-display text-3xl font-extrabold text-foreground">✅ {stats?.completed ?? 0}</p>
               <p className="mt-1 text-xs font-bold text-muted-foreground">Completed</p>
             </div>
           </div>
@@ -134,11 +161,7 @@ function TeacherHome() {
                     <Badge className="bg-gradient-to-r from-coral to-grape border-0 font-extrabold text-white">
                       Coming Soon
                     </Badge>
-                  ) : (
-                    <Badge variant="outline" className="border-border/60 bg-card/60 font-extrabold text-muted-foreground">
-                      Preview
-                    </Badge>
-                  )}
+                  ) : null}
                 </div>
                 <h2 className="mt-4 font-display text-xl font-extrabold text-foreground">
                   {card.title}

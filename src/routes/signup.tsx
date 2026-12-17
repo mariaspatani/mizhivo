@@ -151,14 +151,15 @@ function SignupPage() {
     }
     setBusy(true);
     try {
+      const cleanEmail = email.trim();
       const result = await signUp({
-        email,
+        email: cleanEmail,
         password,
-        fullName,
+        fullName: fullName.trim(),
         role,
         age: role === "student" ? Number(age) : undefined,
         language: role === "student" ? language : undefined,
-        institution: role === "teacher" ? institution : undefined,
+        institution: role === "teacher" ? institution.trim() : undefined,
       });
 
       if (result.emailConfirmationRequired) {
@@ -169,7 +170,12 @@ function SignupPage() {
 
       void navigate({
         to: "/login",
-        search: { email, from: "signup" },
+        search: {
+          email: cleanEmail,
+          from: "signup",
+          role,
+          ...(result.emailConfirmationRequired ? { verify: "1" } : {}),
+        },
         replace: true,
       });
     } catch (err) {

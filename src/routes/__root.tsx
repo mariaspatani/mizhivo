@@ -112,6 +112,10 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
         rel: "stylesheet",
         href: "https://fonts.googleapis.com/css2?family=Baloo+2:wght@400..800&family=Nunito:wght@400..900&family=Lexend:wght@400..700&display=swap",
       },
+      {
+        rel: "stylesheet",
+        href: "https://fonts.cdnfonts.com/css/opendyslexic",
+      },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "icon", href: "/favicon.ico", type: "image/x-icon", sizes: "48x48" },
       { rel: "apple-touch-icon", href: "/lumi.png" },

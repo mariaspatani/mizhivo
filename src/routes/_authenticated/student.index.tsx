@@ -77,7 +77,7 @@ const studentCards: {
 
 function StudentHome() {
   const { profile, student } = useAuth();
-  const name = profile?.full_name ?? "Aarav";
+  const name = profile?.full_name ?? "Friend";
 
   return (
     <div className="grid gap-6">
@@ -100,19 +100,19 @@ function StudentHome() {
             <div className="flex flex-wrap gap-3">
               <div className="glass rounded-3xl px-5 py-4 text-center">
                 <p className="text-2xl font-extrabold text-foreground">
-                  ⭐ {student?.stars ?? 120}
+                  ⭐ {student?.stars ?? 0}
                 </p>
                 <p className="text-xs font-bold text-muted-foreground">Stars</p>
               </div>
               <div className="glass rounded-3xl px-5 py-4 text-center">
                 <p className="text-2xl font-extrabold text-foreground">
-                  🔥 {student?.streak_days ?? 3}
+                  🔥 {student?.streak_days ?? 0}
                 </p>
                 <p className="text-xs font-bold text-muted-foreground">Day streak</p>
               </div>
               <div className="glass rounded-3xl px-5 py-4 text-center">
                 <p className="text-2xl font-extrabold text-foreground">
-                  🌈 {student?.rainbow_points ?? 45}
+                  🌈 {student?.rainbow_points ?? 0}
                 </p>
                 <p className="text-xs font-bold text-muted-foreground">Rainbow pts</p>
               </div>
@@ -124,6 +124,9 @@ function StudentHome() {
             </Link>
             <Link to="/student/practice" className={playButtonVariants({ tone: "mint" })}>
               🎯 Start practicing
+            </Link>
+            <Link to="/student/onboarding" className={playButtonVariants({ tone: "glass" })}>
+              ✨ Personalise profile
             </Link>
           </div>
         </div>

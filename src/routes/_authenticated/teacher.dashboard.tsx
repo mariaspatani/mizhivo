@@ -1,11 +1,16 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
 import { motion, AnimatePresence } from "framer-motion";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { generateTeacherResource } from "@/lib/ai.functions";
 import { useAuth } from "@/lib/auth";
+import { fetchTeacherRoster } from "@/lib/teacher";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/teacher/dashboard")({
@@ -109,6 +114,7 @@ const MODAL_CONFIG: Record<
 
 function LumiModal({ type, onClose }: { type: Exclude<ModalType, null>; onClose: () => void }) {
   const config = MODAL_CONFIG[type];
+  const generateAi = useServerFn(generateTeacherResource);
   const [values, setValues] = useState<Record<string, string>>({});
   const [result, setResult] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -119,14 +125,22 @@ function LumiModal({ type, onClose }: { type: Exclude<ModalType, null>; onClose:
 
   async function generate() {
     setLoading(true);
-    // Demo: simulate generation with a delay
-    await new Promise((r) => setTimeout(r, 1500));
-    const demos: Record<ModalType & string, string> = {
-      lesson: `✅ Lesson Plan Generated!\n\n📚 Subject: ${values["subject"] ?? "Phonics"}\n👥 Grade: ${values["grade"] ?? "Grade 2"}\n⏱️ Duration: ${values["duration"] ?? "30 min"}\n\n🌟 Opening (5 min): Start with a fun warm-up song related to the topic.\n📖 Core Activity (15 min): Use visual flashcards and hands-on materials. Pair verbal explanation with pictures.\n🎨 Creative Practice (7 min): Students draw or match pictures to reinforce learning.\n🌈 Closing (3 min): Celebrate effort, recap key words, share a sticker reward.\n\n♿ Inclusive Notes: Provide fidget tools for ADHD students. Use visual timers. Offer a quiet corner option.`,
-      worksheet: `✅ Worksheet Ready!\n\n📝 Topic: ${values["topic"] ?? "Letter A"}\n🎯 Difficulty: ${values["difficulty"] ?? "Beginner"}\n\nSection 1 — Trace the letter:\n[A  A  A  A  A]\n\nSection 2 — Circle the A words:\n🍎 Apple  🐝 Bee  🐜 Ant  🐘 Elephant  🦏 Alligator\n\nSection 3 — Draw something that starts with A:\n[Big drawing box]\n\n🌟 Well done! You're an A-mazing learner!`,
-      schedule: `✅ Visual Schedule Created!\n\n🗓️ ${values["day"] ?? "Morning Routine"} for ${values["student"] ?? "the class"}\n\n🌅 1. Good Morning Circle — 5 min\n📚 2. Reading Time — 10 min\n🍎 3. Snack Break — 10 min\n🎨 4. Art Activity — 15 min\n🧘 5. Calm Down Corner — 5 min\n🌈 6. Pack Up & Go — 5 min\n\n💡 Tip: Print and laminate this schedule. Use velcro to let students tick off each step!`,
+    try {
+      const res = await generateAi({ data: { kind: type, values } });
+      if (res.ok && res.content) {
+        setResult(res.content);
+        setLoading(false);
+        return;
+      }
+    } catch {
+      /* fall through to structured template fallback */
+    }
+    const fallbacks: Record<ModalType & string, string> = {
+      lesson: `📚 Subject: ${values["subject"] || "Phonics"}\n👥 Grade: ${values["grade"] || "Grade 2"}\n⏱️ Duration: ${values["duration"] || "30 min"}\n\n🌟 Opening (5 min): Warm-up song and visual greeting.\n📖 Core Activity (15 min): Visual flashcards + hands-on matching.\n🎨 Creative Practice (7 min): Draw or match pictures.\n🌈 Closing (3 min): Celebrate effort and recap key words.\n\n♿ Inclusive Notes: Visual timers, quiet corner option, and large-print cards.`,
+      worksheet: `📝 Topic: ${values["topic"] || "Letter A"}\n🎯 Difficulty: ${values["difficulty"] || "Beginner"}\n\nSection 1 — Trace & say:\n[A  A  A  A  A]\n\nSection 2 — Circle the matching words:\n🍎 Apple  🐝 Bee  🐜 Ant  🐘 Elephant\n\nSection 3 — Draw your favourite word in the box!`,
+      schedule: `🗓️ ${values["day"] || "Daily Routine"} for ${values["student"] || "the class"}\n\n🌅 1. Good Morning Circle — 5 min\n📚 2. Reading Time — 10 min\n🍎 3. Snack Break — 10 min\n🎨 4. Creative Activity — 15 min\n🧘 5. Calm Corner — 5 min`,
     };
-    setResult(demos[type] ?? "✅ Done! Your content is ready.");
+    setResult(fallbacks[type] ?? "✅ Ready!");
     setLoading(false);
   }
 
@@ -204,10 +218,34 @@ function LumiModal({ type, onClose }: { type: Exclude<ModalType, null>; onClose:
 }
 
 function TeacherDashboard() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  const teacherId = user?.id;
   const name = profile?.full_name ?? "Educator";
   const firstName = name.split(" ")[0] ?? name;
   const [modal, setModal] = useState<ModalType>(null);
+
+  const { data: roster = [] } = useQuery({
+    queryKey: ["teacher-roster", teacherId],
+    enabled: Boolean(teacherId),
+    queryFn: () => fetchTeacherRoster(teacherId!),
+  });
+
+  const { data: stats } = useQuery({
+    queryKey: ["teacher-dashboard-stats", teacherId],
+    enabled: Boolean(teacherId),
+    queryFn: async () => {
+      const [classesRes, assignRes] = await Promise.all([
+        supabase.from("classes").select("id", { count: "exact", head: true }).eq("teacher_id", teacherId!),
+        supabase.from("assignments").select("id, status").eq("assigned_by", teacherId!),
+      ]);
+      const rows = assignRes.data ?? [];
+      return {
+        classes: classesRes.count ?? 0,
+        assignments: rows.length,
+        completed: rows.filter((r) => r.status === "completed").length,
+      };
+    },
+  });
 
   return (
     <>
@@ -229,19 +267,19 @@ function TeacherDashboard() {
             </div>
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 lg:grid-cols-2">
               <div className="glass rounded-3xl p-4 text-center">
-                <p className="font-display text-3xl font-extrabold text-foreground">🧒 12</p>
+                <p className="font-display text-3xl font-extrabold text-foreground">🧒 {roster.length}</p>
                 <p className="mt-1 text-xs font-bold text-muted-foreground">Students</p>
               </div>
               <div className="glass rounded-3xl p-4 text-center">
-                <p className="font-display text-3xl font-extrabold text-foreground">🏫 2</p>
+                <p className="font-display text-3xl font-extrabold text-foreground">🏫 {stats?.classes ?? 0}</p>
                 <p className="mt-1 text-xs font-bold text-muted-foreground">Classes</p>
               </div>
               <div className="glass rounded-3xl p-4 text-center">
-                <p className="font-display text-3xl font-extrabold text-foreground">📋 8</p>
+                <p className="font-display text-3xl font-extrabold text-foreground">📋 {stats?.assignments ?? 0}</p>
                 <p className="mt-1 text-xs font-bold text-muted-foreground">Assignments</p>
               </div>
               <div className="glass rounded-3xl p-4 text-center">
-                <p className="font-display text-3xl font-extrabold text-foreground">✅ 3</p>
+                <p className="font-display text-3xl font-extrabold text-foreground">✅ {stats?.completed ?? 0}</p>
                 <p className="mt-1 text-xs font-bold text-muted-foreground">Completed</p>
               </div>
             </div>
@@ -311,11 +349,7 @@ function TeacherDashboard() {
                       <Badge className="bg-gradient-to-r from-coral to-grape border-0 font-extrabold text-white">
                         Coming Soon
                       </Badge>
-                    ) : (
-                      <Badge variant="outline" className="border-border/60 bg-card/60 font-extrabold text-muted-foreground">
-                        Preview
-                      </Badge>
-                    )}
+                    ) : null}
                   </div>
                   <h2 className="mt-4 font-display text-xl font-extrabold text-foreground">
                     {card.title}

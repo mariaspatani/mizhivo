@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { Volume2 } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Confetti } from "@/components/app/Confetti";
@@ -14,6 +16,7 @@ import {
   unlockAchievement,
   type Assessment,
 } from "@/lib/data";
+import { speak } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/student/assessments")({
@@ -37,6 +40,11 @@ function Assessments() {
   async function submit() {
     if (!active) return;
     const total = active.questions.length;
+    const answeredCount = active.questions.filter((_, i) => answers[i] !== undefined).length;
+    if (answeredCount < total) {
+      toast.info("Please answer all questions before finishing 🌱");
+      return;
+    }
     const score = active.questions.reduce((sum, q, i) => (answers[i] === q.answer ? sum + 1 : sum), 0);
     const pct = Math.round((score / Math.max(1, total)) * 100);
     setPercent(pct);
@@ -51,6 +59,12 @@ function Assessments() {
       percent: pct,
       details: { answers },
     });
+    await supabase
+      .from("assignments")
+      .update({ status: "completed" })
+      .eq("student_id", studentId)
+      .eq("ref_slug", active.slug)
+      .eq("status", "pending");
     await rewardStudent(studentId, 4, 20);
     await unlockAchievement(studentId, "assessment-explorer");
     await notifyParents(studentId, "Assessment completed 📝", `${active.title}: ${pct}%`);
@@ -69,9 +83,19 @@ function Assessments() {
               <ol className="grid gap-6">
                 {active.questions.map((q, qi) => (
                   <li key={q.q}>
-                    <p className="font-display text-lg font-extrabold">
-                      {qi + 1}. {q.q}
-                    </p>
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="font-display text-lg font-extrabold">
+                        {qi + 1}. {q.q}
+                      </p>
+                      <button
+                        type="button"
+                        aria-label={`Read question ${qi + 1} aloud`}
+                        onClick={() => speak(q.q, "en")}
+                        className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground hover:bg-sky hover:text-primary-foreground"
+                      >
+                        <Volume2 className="size-4" aria-hidden="true" />
+                      </button>
+                    </div>
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {q.options.map((opt, oi) => (
                         <button

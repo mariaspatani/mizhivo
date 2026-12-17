@@ -1,8 +1,10 @@
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
 import { PageHeader, Panel } from "@/components/app/AppShell";
-import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/lib/auth";
+import { fetchPracticeResults } from "@/lib/data";
+import { acceptedChildren, fetchChildDetails, fetchLinkedChildren } from "@/lib/family";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/parent/")({
@@ -82,9 +84,45 @@ const parentCards: {
 ];
 
 function ParentHome() {
-  const { profile } = useAuth();
+  const { profile, user } = useAuth();
+  const parentId = user?.id;
   const name = profile?.full_name ?? "Parent";
   const firstName = name.split(" ")[0] ?? name;
+
+  const { data: children = [] } = useQuery({
+    queryKey: ["linked-children", parentId],
+    enabled: Boolean(parentId),
+    queryFn: () => fetchLinkedChildren(parentId!),
+  });
+  const linked = acceptedChildren(children);
+
+  const { data: stats } = useQuery({
+    queryKey: ["parent-home-stats", linked.map((c) => c.student_id).join(",")],
+    enabled: linked.length > 0,
+    queryFn: async () => {
+      const items = await Promise.all(
+        linked.map(async (c) => {
+          const [details, practice] = await Promise.all([
+            fetchChildDetails(c.student_id),
+            fetchPracticeResults(c.student_id),
+          ]);
+          return {
+            stars: details?.stars ?? 0,
+            streak: details?.streak_days ?? 0,
+            activities: practice.length,
+          };
+        }),
+      );
+      return items.reduce(
+        (acc, x) => ({
+          stars: acc.stars + x.stars,
+          streak: Math.max(acc.streak, x.streak),
+          activities: acc.activities + x.activities,
+        }),
+        { stars: 0, streak: 0, activities: 0 },
+      );
+    },
+  });
 
   return (
     <div className="grid gap-6">
@@ -109,22 +147,22 @@ function ParentHome() {
           <div className="grid grid-cols-2 gap-3">
             <div className="glass rounded-3xl p-5 text-center">
               <p className="font-display text-4xl font-extrabold text-foreground">🧒</p>
-              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">1</p>
-              <p className="text-xs font-bold text-muted-foreground">Child linked</p>
+              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">{linked.length}</p>
+              <p className="text-xs font-bold text-muted-foreground">Children linked</p>
             </div>
             <div className="glass rounded-3xl p-5 text-center">
               <p className="font-display text-4xl font-extrabold text-foreground">⭐</p>
-              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">120</p>
-              <p className="text-xs font-bold text-muted-foreground">Stars this week</p>
+              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">{stats?.stars ?? 0}</p>
+              <p className="text-xs font-bold text-muted-foreground">Total stars</p>
             </div>
             <div className="glass rounded-3xl p-5 text-center">
               <p className="font-display text-4xl font-extrabold text-foreground">🔥</p>
-              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">3</p>
-              <p className="text-xs font-bold text-muted-foreground">Day streak</p>
+              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">{stats?.streak ?? 0}</p>
+              <p className="text-xs font-bold text-muted-foreground">Best streak</p>
             </div>
             <div className="glass rounded-3xl p-5 text-center">
               <p className="font-display text-4xl font-extrabold text-foreground">🎯</p>
-              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">12</p>
+              <p className="mt-1 font-display text-2xl font-extrabold text-foreground">{stats?.activities ?? 0}</p>
               <p className="text-xs font-bold text-muted-foreground">Activities done</p>
             </div>
           </div>
@@ -134,7 +172,7 @@ function ParentHome() {
       <PageHeader
         emoji="🌱"
         title="Your Parent Dashboard"
-        subtitle="Everything you need, in one warm place. Detailed features are on the way!"
+        subtitle="Everything you need to guide and celebrate your child in one warm place."
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -156,9 +194,6 @@ function ParentHome() {
                   <span className="text-4xl" aria-hidden="true">
                     {card.emoji}
                   </span>
-                  <Badge className="bg-sun/80 text-sun-foreground border-0 font-extrabold">
-                    Coming in Phase 3
-                  </Badge>
                 </div>
                 <h2 className="mt-4 font-display text-xl font-extrabold text-foreground">
                   {card.title}
@@ -167,7 +202,7 @@ function ParentHome() {
                   {card.subtitle}
                 </p>
                 <div className="mt-5 inline-flex items-center gap-2 text-sm font-extrabold text-primary group-hover:gap-3 transition-all">
-                  Preview <span aria-hidden="true">→</span>
+                  Open <span aria-hidden="true">→</span>
                 </div>
               </Panel>
             </Link>

@@ -2,6 +2,10 @@ import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 import type { Role } from "@/lib/auth";
 
+export function isValidRole(value: unknown): value is Role {
+  return value === "student" || value === "parent" || value === "teacher";
+}
+
 export async function isAuthenticated(): Promise<boolean> {
   if (typeof window !== "undefined") {
     try {
@@ -42,22 +46,13 @@ export async function getCurrentRole(): Promise<Role> {
       const demoRaw = localStorage.getItem("ableverse_demo_auth");
       if (demoRaw) {
         try {
-          const demo = JSON.parse(demoRaw) as { role: Role };
-          if (demo.role === "student" || demo.role === "parent" || demo.role === "teacher") {
+          const demo = JSON.parse(demoRaw) as { role: unknown };
+          if (isValidRole(demo.role)) {
             return demo.role;
           }
         } catch {
           /* ignore */
         }
-      }
-    } catch {
-      /* ignore */
-    }
-
-    try {
-      const saved = localStorage.getItem("ableverse_role");
-      if (saved === "student" || saved === "parent" || saved === "teacher") {
-        return saved;
       }
     } catch {
       /* ignore */
@@ -68,9 +63,20 @@ export async function getCurrentRole(): Promise<Role> {
     const { data } = await supabase.auth.getSession();
     const meta = data.session?.user?.user_metadata;
     const r = meta?.["role"] as unknown;
-    if (r === "student" || r === "parent" || r === "teacher") return r;
+    if (isValidRole(r)) return r;
   } catch {
     /* ignore */
+  }
+
+  if (typeof window !== "undefined") {
+    try {
+      const saved = localStorage.getItem("ableverse_role");
+      if (isValidRole(saved)) {
+        return saved;
+      }
+    } catch {
+      /* ignore */
+    }
   }
 
   return "student";

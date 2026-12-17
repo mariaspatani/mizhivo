@@ -7,7 +7,7 @@ import { Panel } from "@/components/app/AppShell";
 import { inputClass } from "@/components/app/AuthShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { INTERESTS, LEARNING_PREFERENCES } from "@/lib/catalog";
+import { INTERESTS, LEARNING_PREFERENCES, SUPPORT_NEEDS } from "@/lib/catalog";
 import { usePrefs } from "@/lib/prefs";
 import { LANGS } from "@/lib/speech";
 import { cn } from "@/lib/utils";
@@ -74,9 +74,10 @@ function OnboardingPage() {
     (student?.accessibility?.["avatar"] as string | undefined) ?? "🌈",
   );
 
-  // Step 2: Interests (reuse INTERESTS catalog)
+  // Step 2: Interests, Learning style & optional Support needs
   const [interests, setInterests] = useState<string[]>(student?.interests ?? []);
   const [learning, setLearning] = useState<string[]>(student?.learning_preferences ?? []);
+  const [supportNeeds, setSupportNeeds] = useState<string[]>(student?.support_needs ?? []);
 
   const [saving, setSaving] = useState(false);
 
@@ -86,17 +87,25 @@ function OnboardingPage() {
 
   async function finish() {
     if (!student) return;
+    if (!name.trim()) {
+      toast.error("Please enter your name first 😊");
+      setStep(0);
+      return;
+    }
     setSaving(true);
     const [{ error: profileError }, { error: studentError }] = await Promise.all([
-      supabase.from("profiles").update({ full_name: name }).eq("id", student.user_id),
+      supabase
+        .from("profiles")
+        .update({ full_name: name.trim(), avatar })
+        .eq("id", student.user_id),
       supabase
         .from("student_profiles")
         .update({
           age: Number(age) || null,
           preferred_language: language,
+          support_needs: supportNeeds,
           learning_preferences: learning,
           interests,
-          // avatar stored in localStorage via prefs until DB schema adds the column
           accessibility: { ...prefs, avatar },
           onboarded: true,
         })
@@ -108,8 +117,8 @@ function OnboardingPage() {
       return;
     }
     await refresh();
-    toast.success("All set! Let's learn 🎉");
-    await navigate({ to: "/student" });
+    toast.success("All set! Lumi personalised your learning world 🎉");
+    await navigate({ to: "/student/dashboard" });
   }
 
   return (
@@ -239,6 +248,27 @@ function OnboardingPage() {
                 ))}
               </div>
             </div>
+            <div>
+              <h2 className="font-display text-xl font-extrabold">
+                How can Lumi support you best?{" "}
+                <span className="text-sm font-bold text-muted-foreground">(Optional)</span>
+              </h2>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                Pick any learning differences or support needs so Lumi can pace lessons gently for you.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-3">
+                {SUPPORT_NEEDS.map((s) => (
+                  <Chip
+                    key={s.id}
+                    on={supportNeeds.includes(s.id)}
+                    onClick={() => toggleIn(supportNeeds, setSupportNeeds, s.id)}
+                  >
+                    <span aria-hidden="true">{s.emoji}</span>
+                    {s.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
           </div>
         ) : null}
 
@@ -252,9 +282,11 @@ function OnboardingPage() {
             <div className="flex flex-wrap gap-3">
               <Chip on={prefs.contrast} onClick={() => toggle("contrast")}>🎨 High contrast</Chip>
               <Chip on={prefs.reduceMotion} onClick={() => toggle("reduceMotion")}>🔇 Reduce motion</Chip>
-              <Chip on={prefs.dyslexia} onClick={() => toggle("dyslexia")}>📖 Dyslexia font</Chip>
+              <Chip on={prefs.dyslexia} onClick={() => toggle("dyslexia")}>📖 OpenDyslexic font</Chip>
+              <Chip on={prefs.largeButtons} onClick={() => toggle("largeButtons")}>🔘 Large buttons</Chip>
               <Chip on={prefs.tts} onClick={() => toggle("tts")}>🔊 Read aloud</Chip>
               <Chip on={prefs.voiceInput} onClick={() => toggle("voiceInput")}>🎤 Voice input</Chip>
+              <Chip on={prefs.keyboardNav} onClick={() => toggle("keyboardNav")}>⌨️ Keyboard highlights</Chip>
               <Chip on={prefs.dark} onClick={() => toggle("dark")}>🌙 Dark mode</Chip>
             </div>
             <label className="block max-w-sm">

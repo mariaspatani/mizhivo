@@ -684,6 +684,7 @@ export type Database = {
         Returns: boolean
       }
       is_parent_of: { Args: { _student_id: string }; Returns: boolean }
+      is_teacher_of: { Args: { _student_id: string }; Returns: boolean }
     }
     Enums: {
       app_role: "student" | "parent" | "teacher"

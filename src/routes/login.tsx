@@ -3,7 +3,14 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { AuthShell, Field, inputClass } from "@/components/app/AuthShell";
 import { PlayButton } from "@/components/ableverse/PlayButton";
-import { dashboardPathForRole, homePathForRole, useAuth, type Role } from "@/lib/auth";
+import {
+  AuthFlowError,
+  dashboardPathForRole,
+  homePathForRole,
+  useAuth,
+  type AuthErrorCode,
+  type Role,
+} from "@/lib/auth";
 import { cn } from "@/lib/utils";
 import {
   validateEmail,
@@ -37,11 +44,17 @@ const roles: { id: Role; label: string; emoji: string; tone: string }[] = [
 
 function LoginPage() {
   const navigate = useNavigate();
-  const { isLoggedIn, role: authRole, loading, signIn } = useAuth();
+  const { isLoggedIn, role: authRole, loading, signIn, resendVerificationEmail } = useAuth();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [role, setRole] = useState<Role>("student");
   const [busy, setBusy] = useState(false);
+  const [resending, setResending] = useState(false);
+  const [authBanner, setAuthBanner] = useState<{
+    kind: "error" | "info";
+    code?: AuthErrorCode;
+    message: string;
+  } | null>(null);
   const [errors, setErrors] = useState<ValidationErrors>({});
   const [touched, setTouched] = useState<Record<string, boolean>>({});
 
@@ -54,12 +67,33 @@ function LoginPage() {
   useEffect(() => {
     try {
       const params = new URLSearchParams(window.location.search);
+      const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ""));
       const emailParam = params.get("email");
       const fromParam = params.get("from");
+      const verifyParam = params.get("verify");
+      const roleParam = params.get("role");
+      const urlError = params.get("error_description") ?? hashParams.get("error_description");
+
       if (emailParam && !email) {
         setEmail(emailParam);
       }
-      if (fromParam === "signup") {
+      if (roleParam === "student" || roleParam === "parent" || roleParam === "teacher") {
+        setRole(roleParam);
+      }
+      if (urlError) {
+        setAuthBanner({
+          kind: "error",
+          code: "email_not_confirmed",
+          message: urlError,
+        });
+      } else if (verifyParam === "1") {
+        setAuthBanner({
+          kind: "info",
+          code: "email_not_confirmed",
+          message:
+            "Account created! Please click the verification link in your email inbox (or spam folder) before logging in.",
+        });
+      } else if (fromParam === "signup") {
         toast.message("Welcome! Please log in with your new account. ✨", { duration: 4000 });
       }
     } catch {
@@ -85,6 +119,7 @@ function LoginPage() {
 
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
+    setAuthBanner(null);
     const validationErrors = runValidation();
     setErrors(validationErrors);
     setTouched({ ["email"]: true, ["password"]: true });
@@ -94,14 +129,43 @@ function LoginPage() {
     }
     setBusy(true);
     try {
-      const resolvedRole = await signIn({ email, password });
+      const resolvedRole = await signIn({
+        email: email.trim(),
+        password,
+        role,
+      });
       toast.success("Login successful! Welcome back! 🌈");
       void navigate({ to: dashboardPathForRole(resolvedRole), replace: true });
     } catch (err) {
+      const code = err instanceof AuthFlowError ? err.code : "unknown";
       const friendly = err instanceof Error ? err.message : "Something went wrong. Try again! 🤗";
+      setAuthBanner({ kind: "error", code, message: friendly });
       toast.error(friendly);
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function onResendVerification() {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      toast.error("Please enter your email address first.");
+      return;
+    }
+    setResending(true);
+    try {
+      await resendVerificationEmail(cleanEmail);
+      toast.success("Verification email sent! Please check your inbox and spam folder. 📧");
+      setAuthBanner({
+        kind: "info",
+        code: "email_not_confirmed",
+        message: `We sent a new verification link to ${cleanEmail}. Please verify your email and then log in.`,
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Could not resend verification email.";
+      toast.error(msg);
+    } finally {
+      setResending(false);
     }
   }
 
@@ -138,6 +202,28 @@ function LoginPage() {
           </button>
         ))}
       </div>
+
+      {authBanner ? (
+        <div
+          role={authBanner.kind === "error" ? "alert" : "status"}
+          className={cn(
+            "mb-5 rounded-2xl px-4 py-3 text-sm font-bold text-foreground",
+            authBanner.kind === "error" ? "bg-coral/20" : "bg-sky/15",
+          )}
+        >
+          <p>{authBanner.message}</p>
+          {authBanner.code === "email_not_confirmed" ? (
+            <button
+              type="button"
+              onClick={() => void onResendVerification()}
+              disabled={resending}
+              className="mt-2 inline-flex items-center font-extrabold text-primary underline underline-offset-4 hover:opacity-80 disabled:opacity-50"
+            >
+              {resending ? "Sending verification email…" : "Resend verification email"}
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <form onSubmit={onSubmit} className="grid gap-5">
         <Field label="Email">
@@ -201,7 +287,7 @@ function LoginPage() {
         tone="sun"
         size="lg"
         className="w-full"
-        onClick={() => void navigate({ to: "/" })}
+        onClick={() => void navigate({ to: "/guest/dashboard" })}
       >
         🌈 Explore AbleVerse as Guest
       </PlayButton>

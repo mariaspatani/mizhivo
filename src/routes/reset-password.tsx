@@ -4,6 +4,8 @@ import { toast } from "sonner";
 import { AuthShell, Field, inputClass } from "@/components/app/AuthShell";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { supabase } from "@/integrations/supabase/client";
+import { mapSupabaseAuthError } from "@/lib/auth";
+import { validatePassword } from "@/utils/validators";
 
 export const Route = createFileRoute("/reset-password")({
   ssr: false,
@@ -30,11 +32,16 @@ function ResetPasswordPage() {
   async function onSubmit(event: React.FormEvent) {
     event.preventDefault();
     setError(null);
+    const passErr = validatePassword(password);
+    if (passErr) {
+      setError(passErr);
+      return;
+    }
     setBusy(true);
     const { error: updateError } = await supabase.auth.updateUser({ password });
     setBusy(false);
     if (updateError) {
-      setError(updateError.message);
+      setError(mapSupabaseAuthError(updateError));
       return;
     }
     toast.success("Password updated 🎉");
@@ -44,11 +51,11 @@ function ResetPasswordPage() {
   return (
     <AuthShell title="Choose a new password" subtitle="Pick something you'll remember.">
       <form onSubmit={onSubmit} className="grid gap-5">
-        <Field label="New password" hint="At least 6 characters">
+        <Field label="New password" hint="At least 8 characters">
           <input
             type="password"
             required
-            minLength={6}
+            minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className={inputClass}

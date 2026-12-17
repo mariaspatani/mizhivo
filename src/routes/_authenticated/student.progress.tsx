@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { playButtonVariants } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { useAuth } from "@/lib/auth";
 import {
@@ -155,6 +156,24 @@ function Progress() {
   return (
     <div className="grid gap-6">
       <PageHeader emoji="📊" title="My progress" subtitle="Look how much you have grown!" />
+
+      {practice.length === 0 && assessments.length === 0 ? (
+        <Panel className="bg-sky/10 text-center">
+          <p className="text-4xl" aria-hidden="true">🌱</p>
+          <h2 className="mt-2 font-display text-2xl font-extrabold">Your learning journey starts here!</h2>
+          <p className="mt-2 text-sm font-bold text-muted-foreground">
+            Complete a Learning Zone lesson, Practice game, or Assessment and your real progress will appear right here.
+          </p>
+          <div className="mt-5 flex flex-wrap justify-center gap-3">
+            <Link to="/student/materials" className={playButtonVariants({ tone: "sky" })}>
+              📚 Explore Learning Zones
+            </Link>
+            <Link to="/student/practice" className={playButtonVariants({ tone: "mint" })}>
+              🎯 Try a Practice Game
+            </Link>
+          </div>
+        </Panel>
+      ) : null}
 
       {/* Stat cards */}
       <div className="grid gap-4 sm:grid-cols-4">

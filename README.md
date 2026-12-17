@@ -31,15 +31,15 @@ Every child deserves to learn at their own pace, in their own way. AbleVerse mak
 | Framework | [TanStack Start](https://tanstack.com/start) (React + SSR) |
 | Routing | TanStack Router (file-based) |
 | Database & Auth | [Supabase](https://supabase.com) |
-| AI (primary) | Google Gemini 1.5 Flash |
-| AI (fallback 1) | Groq — `llama-3.1-8b-instant` |
-| AI (fallback 2) | AbleVerse AI Gateway |
-| Voice TTS | ElevenLabs (English) + Browser Speech API (Malayalam) |
-| Voice STT | Web Speech API |
+| AI (primary) | Google Gemini 2.5 Flash (3-key rotation) |
+| AI (fallback) | Groq — `openai/gpt-oss-20b` / `openai/gpt-oss-120b` |
+| Voice TTS | Browser SpeechSynthesis API (primary) + ElevenLabs (optional) |
+| Voice STT | Web Speech API (with text-input review & edit) |
+| Camera (optional) | MediaPipe Tasks Vision (optional Gesture & Pose, camera-off alternative) |
 | Styling | Tailwind CSS v4 |
 | Animations | Framer Motion |
 | Icons | Lucide React |
-| Deployment | Cloudflare Workers (via Vinxi/Nitro) |
+| Deployment | Netlify (`@netlify/vite-plugin-tanstack-start`) |
 
 ---
 
@@ -85,7 +85,7 @@ public/
 
 ### 1. Prerequisites
 
-- [Bun](https://bun.sh) (or Node.js ≥ 18)
+- Node.js ≥ 22 (`npm` included)
 - A [Supabase](https://supabase.com) project
 
 ### 2. Clone & install
@@ -93,7 +93,7 @@ public/
 ```sh
 git clone <your-repo-url>
 cd ableverse-spark
-bun install
+npm install
 ```
 
 ### 3. Environment variables
@@ -124,10 +124,10 @@ ELEVENLABS_API_KEY=<your-elevenlabs-key>
 ### 4. Run dev server
 
 ```sh
-bun run dev
+npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open [http://localhost:5173](http://localhost:5173).
 
 ---
 
@@ -148,7 +148,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ### 🤖 Lumi AI (3-tier fallback)
 ```
-Request → Gemini 1.5 Flash (key 1 → key 2 → key 3) → Groq → AI Gateway
+Request → Gemini 2.5 Flash (key 1 → key 2 → key 3) → Groq
 ```
 - System prompt personalised per child (name, age, language, interests, support needs)
 - Multilingual: English + Malayalam
@@ -196,9 +196,10 @@ Request → Gemini 1.5 Flash (key 1 → key 2 → key 3) → Groq → AI Gateway
 ## 🧰 Available Scripts
 
 ```sh
-bun run dev       # Start development server
-bun run build     # Production build
-bun run preview   # Preview production build
+npm run dev        # Start development server
+npm run typecheck  # TypeScript check
+npm run build      # Production build for Netlify
+npm run preview    # Preview production build
 ```
 
 ---

@@ -81,9 +81,9 @@ function TeacherStudents() {
             id="student-code"
             value={code}
             onChange={(e) => setCode(e.target.value.toUpperCase())}
-            maxLength={6}
-            placeholder="ABC123"
-            className="min-h-14 w-48 rounded-full bg-card px-6 font-display text-2xl font-extrabold tracking-[0.25em] outline-none focus-visible:outline-3"
+            maxLength={12}
+            placeholder="ABL-ABC123"
+            className="min-h-14 w-56 rounded-full bg-card px-6 font-display text-2xl font-extrabold tracking-[0.2em] outline-none focus-visible:outline-3"
           />
           <PlayButton tone="sky" type="submit">
             Look up
