@@ -10,7 +10,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { createAuthedSupabaseClient, supabase } from "@/integrations/supabase/client";
 import { ensureUserProfileServer } from "@/lib/profile.functions";
 import { usePrefs, type Prefs } from "@/lib/prefs";
 
@@ -413,33 +413,35 @@ async function syncUserProfileAndRole(
   authUser: User,
   options: { fallbackRole?: Role | undefined; strictProfile?: boolean; accessToken?: string | undefined } = {},
 ): Promise<{ role: Role; dbProfile: DbProfileRow | null; dbStudent: StudentProfile | null }> {
+  const db = options.accessToken ? createAuthedSupabaseClient(options.accessToken) : supabase;
   const meta = authUser.user_metadata ?? {};
   const metaRole = normalizeRole(meta["role"]);
 
-  let { data: existingProfile, error: profileReadError } = await supabase
+  let { data: existingProfile, error: profileReadError } = await db
     .from("profiles")
     .select("id, full_name, email, role, child_name, family_code, avatar")
     .eq("id", authUser.id)
     .maybeSingle();
 
   if (profileReadError) {
+    console.error("[Auth] profiles SELECT failed:", {
+      table: "profiles",
+      operation: "SELECT",
+      userId: authUser.id,
+      code: profileReadError.code,
+      message: profileReadError.message,
+      details: profileReadError.details,
+      hint: profileReadError.hint,
+    });
     if (isNetworkMessage(profileReadError.message)) {
       throw new AuthFlowError(
         "network",
         "Network error while loading your profile. Please check your connection and try again.",
       );
     }
-    if (import.meta.env.DEV) {
-      console.warn("[Auth] Failed to read profile row:", {
-        code: profileReadError.code,
-        message: profileReadError.message,
-        details: profileReadError.details,
-        hint: profileReadError.hint,
-      });
-    }
     // Fallback for schemas missing newer columns
     if (profileReadError.code === "42703" || profileReadError.code === "PGRST204") {
-      const minimalRes = await supabase
+      const minimalRes = await db
         .from("profiles")
         .select("id, full_name, email")
         .eq("id", authUser.id)
@@ -454,16 +456,34 @@ async function syncUserProfileAndRole(
         };
         profileReadError = null;
       }
+    } else if (
+      options.strictProfile &&
+      (profileReadError.code === "42501" ||
+        profileReadError.message.toLowerCase().includes("row-level security") ||
+        profileReadError.message.toLowerCase().includes("permission denied"))
+    ) {
+      throw new AuthFlowError(
+        "profile_missing",
+        `Profile SELECT blocked on public.profiles (${profileReadError.code ?? "RLS"}): ${profileReadError.message}`,
+      );
     }
   }
 
   let dbRole: Role | null = normalizeRole(existingProfile?.role);
   if (!dbRole) {
-    const { data: userRoleRow } = await supabase
+    const { data: userRoleRow, error: userRoleReadError } = await db
       .from("user_roles")
       .select("role")
       .eq("user_id", authUser.id)
       .maybeSingle();
+    if (userRoleReadError) {
+      console.warn("[Auth] user_roles SELECT failed:", {
+        table: "user_roles",
+        operation: "SELECT",
+        code: userRoleReadError.code,
+        message: userRoleReadError.message,
+      });
+    }
     dbRole = normalizeRole(userRoleRow?.role);
   }
 
@@ -476,7 +496,7 @@ async function syncUserProfileAndRole(
     resolvedRole === "student" ? (profileRow?.child_name || (meta["child_name"] as string) || fullName) : null;
 
   if (!profileRow) {
-    const { data: createdProfile, error: profileInsertError } = await supabase
+    const { data: createdProfile, error: profileInsertError } = await db
       .from("profiles")
       .insert({
         id: authUser.id,
@@ -490,9 +510,18 @@ async function syncUserProfileAndRole(
       .single();
 
     if (profileInsertError) {
+      console.error("[Auth] profiles INSERT failed:", {
+        table: "profiles",
+        operation: "INSERT",
+        userId: authUser.id,
+        code: profileInsertError.code,
+        message: profileInsertError.message,
+        details: profileInsertError.details,
+        hint: profileInsertError.hint,
+      });
       if (profileInsertError.code === "23505") {
         // Row already exists — re-read without overwriting existing data
-        const { data: refetched } = await supabase
+        const { data: refetched } = await db
           .from("profiles")
           .select("id, full_name, email, role, child_name, family_code, avatar")
           .eq("id", authUser.id)
@@ -521,39 +550,22 @@ async function syncUserProfileAndRole(
             };
           }
         } catch (serverErr) {
-          if (import.meta.env.DEV) {
-            console.warn("[Auth] Server profile recovery failed:", serverErr);
-          }
+          console.warn("[Auth] Server profile recovery failed:", serverErr);
         }
       }
 
-      if (!profileRow) {
-        if (import.meta.env.DEV) {
-          console.error("[Auth] Could not create missing profile row:", {
-            code: profileInsertError.code,
-            message: profileInsertError.message,
-            details: profileInsertError.details,
-            hint: profileInsertError.hint,
-          });
-        }
-        if (options.strictProfile) {
-          const isRls =
-            profileInsertError.code === "42501" ||
-            profileInsertError.message.toLowerCase().includes("row-level security");
-          const msg = isRls
-            ? "Account profile permissions are blocking setup. Please run the latest Supabase RLS migration or contact support."
-            : import.meta.env.DEV
-              ? `Profile setup failed (${profileInsertError.code ?? "DB"}): ${profileInsertError.message}`
-              : "Your account profile is missing and could not be initialized. Please try again or contact support.";
-          throw new AuthFlowError("profile_missing", msg);
-        }
+      if (!profileRow && options.strictProfile) {
+        throw new AuthFlowError(
+          "profile_missing",
+          `Profile INSERT failed on public.profiles (${profileInsertError.code ?? "DB"}): ${profileInsertError.message}`,
+        );
       }
     } else {
       profileRow = createdProfile as DbProfileRow;
     }
   } else if (!profileRow.role || (!profileRow.email && authUser.email)) {
     // Backfill role/email if an older profile row is missing them
-    await supabase
+    await db
       .from("profiles")
       .update({
         role: profileRow.role ?? resolvedRole,
@@ -564,14 +576,14 @@ async function syncUserProfileAndRole(
 
   // Ensure user_roles entry exists (non-blocking if duplicate)
   try {
-    const { data: existingRole } = await supabase
+    const { data: existingRole } = await db
       .from("user_roles")
       .select("id")
       .eq("user_id", authUser.id)
       .eq("role", resolvedRole)
       .maybeSingle();
     if (!existingRole) {
-      const { error: roleInsertError } = await supabase
+      const { error: roleInsertError } = await db
         .from("user_roles")
         .insert({ user_id: authUser.id, role: resolvedRole });
       if (roleInsertError && roleInsertError.code !== "23505") {
@@ -587,15 +599,18 @@ async function syncUserProfileAndRole(
   // Ensure role-specific profile row exists and hydrate student_profiles
   try {
     if (resolvedRole === "student") {
-      const { data: sp } = await supabase
+      const { data: sp, error: spReadErr } = await db
         .from("student_profiles")
         .select("*")
         .eq("user_id", authUser.id)
         .maybeSingle();
+      if (spReadErr) {
+        console.warn("[Auth] student_profiles SELECT failed:", spReadErr);
+      }
       if (!sp) {
         const ageVal = typeof meta["age"] === "number" ? meta["age"] : null;
         const langVal = (meta["language"] as string) || "en";
-        const { data: insertedSp, error: spErr } = await supabase
+        const { data: insertedSp, error: spErr } = await db
           .from("student_profiles")
           .insert({
             user_id: authUser.id,
@@ -607,7 +622,7 @@ async function syncUserProfileAndRole(
           .maybeSingle();
         if (spErr) {
           if (spErr.code === "23505") {
-            const { data: existingAfterConflict } = await supabase
+            const { data: existingAfterConflict } = await db
               .from("student_profiles")
               .select("*")
               .eq("user_id", authUser.id)
@@ -625,13 +640,13 @@ async function syncUserProfileAndRole(
         dbStudent = sp as unknown as StudentProfile;
       }
 
-      const { data: fam } = await supabase
+      const { data: fam } = await db
         .from("families")
         .select("id")
         .eq("student_id", authUser.id)
         .maybeSingle();
       if (!fam) {
-        const { error: famErr } = await supabase.from("families").insert({
+        const { error: famErr } = await db.from("families").insert({
           family_code: fcode,
           student_id: authUser.id,
           qr_value: JSON.stringify({ familyCode: fcode }),
@@ -641,25 +656,25 @@ async function syncUserProfileAndRole(
         }
       }
     } else if (resolvedRole === "parent") {
-      const { data: pp } = await supabase
+      const { data: pp } = await db
         .from("parent_profiles")
         .select("user_id")
         .eq("user_id", authUser.id)
         .maybeSingle();
       if (!pp) {
-        const { error: ppErr } = await supabase.from("parent_profiles").insert({ user_id: authUser.id });
+        const { error: ppErr } = await db.from("parent_profiles").insert({ user_id: authUser.id });
         if (ppErr && ppErr.code !== "23505") {
           console.warn("[Auth] Could not ensure parent_profiles row:", ppErr);
         }
       }
     } else if (resolvedRole === "teacher") {
-      const { data: tp } = await supabase
+      const { data: tp } = await db
         .from("teacher_profiles")
         .select("user_id")
         .eq("user_id", authUser.id)
         .maybeSingle();
       if (!tp) {
-        const { error: tpErr } = await supabase.from("teacher_profiles").insert({
+        const { error: tpErr } = await db.from("teacher_profiles").insert({
           user_id: authUser.id,
           institution: (meta["institution"] as string) || "",
           teacher_code: randomCode(),

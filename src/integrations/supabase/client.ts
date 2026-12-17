@@ -79,3 +79,27 @@ export const supabase = new Proxy({} as ReturnType<typeof createClient<Database>
     return Reflect.get(_supabase, prop, receiver);
   },
 });
+
+/**
+ * Returns a Supabase client bound explicitly to a verified user access token.
+ * Prevents post-login / post-refresh races where PostgREST requests could
+ * otherwise fall back to the anonymous key before storage hydration completes.
+ */
+export function createAuthedSupabaseClient(accessToken: string) {
+  if (!supabaseUrl || !supabaseAnonKey) {
+    throw new Error("Supabase environment variables are not configured.");
+  }
+  return createClient<Database>(supabaseUrl, supabaseAnonKey, {
+    global: {
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+      },
+      fetch: createSupabaseFetch(supabaseAnonKey),
+    },
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+      detectSessionInUrl: false,
+    },
+  });
+}

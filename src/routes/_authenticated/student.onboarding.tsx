@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { Panel } from "@/components/app/AppShell";
 import { inputClass } from "@/components/app/AuthShell";
-import { supabase } from "@/integrations/supabase/client";
+import { createAuthedSupabaseClient, supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
   INTERESTS,
@@ -190,18 +190,18 @@ function OnboardingPage() {
 
     setSaving(true);
     try {
+      const { data: sessionRes } = await supabase.auth.getSession();
       const { data: userRes, error: userErr } = await supabase.auth.getUser();
-      let authUser = userRes?.user ?? null;
-      if (!authUser) {
-        const { data: sessionRes } = await supabase.auth.getSession();
-        authUser = sessionRes?.session?.user ?? null;
-      }
+      const authUser = userRes?.user ?? sessionRes?.session?.user ?? null;
       if (userErr || !authUser) {
         const friendly = friendlySaveError("auth.getUser", userErr);
         setSaveError(friendly);
         toast.error(friendly);
         return;
       }
+
+      const accessToken = sessionRes?.session?.access_token;
+      const db = accessToken ? createAuthedSupabaseClient(accessToken) : supabase;
 
       const userId = authUser.id;
       const accessibilityPayload = {
@@ -210,7 +210,7 @@ function OnboardingPage() {
       };
 
       // 1. Persist profiles row (update if exists, insert if missing)
-      const { data: existingProfile, error: profileLookupError } = await supabase
+      const { data: existingProfile, error: profileLookupError } = await db
         .from("profiles")
         .select("id, family_code")
         .eq("id", userId)
@@ -224,7 +224,7 @@ function OnboardingPage() {
       }
 
       if (existingProfile) {
-        const { error: profileUpdateError } = await supabase
+        const { error: profileUpdateError } = await db
           .from("profiles")
           .update({
             full_name: trimmedName,
@@ -243,7 +243,7 @@ function OnboardingPage() {
           return;
         }
       } else {
-        const { error: profileInsertError } = await supabase
+        const { error: profileInsertError } = await db
           .from("profiles")
           .insert({
             id: userId,
@@ -265,7 +265,7 @@ function OnboardingPage() {
       }
 
       // 2. Persist student_profiles row (update if exists, insert if missing)
-      const { data: existingStudent, error: studentLookupError } = await supabase
+      const { data: existingStudent, error: studentLookupError } = await db
         .from("student_profiles")
         .select("user_id, connection_code")
         .eq("user_id", userId)
@@ -289,13 +289,13 @@ function OnboardingPage() {
       };
 
       const { data: savedStudent, error: studentWriteError } = existingStudent
-        ? await supabase
+        ? await db
             .from("student_profiles")
             .update(studentFields)
             .eq("user_id", userId)
             .select("*")
             .single()
-        : await supabase
+        : await db
             .from("student_profiles")
             .insert({
               user_id: userId,

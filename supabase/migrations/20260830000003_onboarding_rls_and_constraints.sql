@@ -13,6 +13,11 @@ GRANT SELECT, INSERT ON public.user_roles TO authenticated;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.families TO authenticated;
 
 -- 2. Ensure profiles RLS policies allow users to read, insert, and update their own row
+DROP POLICY IF EXISTS "profiles select own" ON public.profiles;
+CREATE POLICY "profiles select own" ON public.profiles
+  FOR SELECT TO authenticated
+  USING (id = auth.uid());
+
 DROP POLICY IF EXISTS "profiles insert own" ON public.profiles;
 CREATE POLICY "profiles insert own" ON public.profiles
   FOR INSERT TO authenticated
