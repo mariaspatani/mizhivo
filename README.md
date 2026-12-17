@@ -33,9 +33,9 @@ Every child deserves to learn at their own pace, in their own way. AbleVerse mak
 | Database & Auth | [Supabase](https://supabase.com) |
 | AI (primary) | Google Gemini 2.5 Flash (3-key rotation) |
 | AI (fallback) | Groq — `openai/gpt-oss-20b` / `openai/gpt-oss-120b` |
-| Voice TTS | Browser SpeechSynthesis API (primary) + ElevenLabs (optional) |
+| Voice TTS | Browser Web Speech API (`speechSynthesis`, female-voice preference, English & Malayalam) |
 | Voice STT | Web Speech API (with text-input review & edit) |
-| Camera (optional) | MediaPipe Tasks Vision (optional Gesture & Pose, camera-off alternative) |
+| Camera (optional) | MediaPipe Tasks Vision `HandLandmarker` (compact embedded ISL practice, camera-off alternative) |
 | Styling | Tailwind CSS v4 |
 | Animations | Framer Motion |
 | Icons | Lucide React |
@@ -52,14 +52,15 @@ src/
 │   ├── app/                # App shell, dashboards, notifications
 │   └── ui/                 # Shadcn/ui primitives
 ├── lib/
-│   ├── ai.functions.ts     # Server functions — chatWithAi, chatWithLumi
+│   ├── ai.functions.ts     # Server functions — chatWithAi, chatWithLumi, chatWithLumiGuest
+│   ├── profile.functions.ts# Server-side profile recovery (ensureUserProfileServer)
 │   ├── gemini.server.ts    # Gemini REST API (3-key rotation)
 │   ├── groq.server.ts      # Groq fallback
-│   ├── speech.server.ts    # ElevenLabs TTS server function
-│   ├── speech.ts           # Browser Speech API (STT + TTS)
-│   ├── auth.tsx            # Supabase auth context & hooks
+│   ├── speech.ts           # Browser Web Speech API (female-voice TTS + STT)
+│   ├── sign-language-data.ts # ISL A–Z, numbers 1–10, vocabulary & sign quiz
+│   ├── auth.tsx            # Supabase auth context, profile sync & hooks
 │   ├── family.ts           # Family QR connection logic
-│   └── prefs.tsx           # Accessibility preferences context
+│   └── prefs.tsx           # Accessibility & learning preferences context
 ├── routes/
 │   ├── index.tsx           # Landing page
 │   ├── login.tsx           # Login (Student / Parent / Teacher + Guest)
@@ -117,11 +118,15 @@ GEMINI_API_KEY_2=<backup-key-2>
 # Groq (fallback AI)
 GROQ_API_KEY=<your-groq-key>
 
-# ElevenLabs (voice TTS — optional, falls back to browser TTS)
-ELEVENLABS_API_KEY=<your-elevenlabs-key>
+# Optional: server-only profile recovery for legacy accounts
+SUPABASE_SERVICE_ROLE_KEY=<your-service-role-key>
 ```
 
-### 4. Run dev server
+### 4. Supabase Database Setup
+
+Run the SQL migrations in `supabase/migrations/` in **Supabase Dashboard → SQL Editor** (especially `20260830000002_rls_and_progress_enhancements.sql`, `20260830000003_onboarding_rls_and_constraints.sql`, `20260830000004_auth_user_profile_trigger.sql`, and `20260830000005_grant_rls_helper_functions.sql`) so RLS helper functions, triggers, and profile policies are active.
+
+### 5. Run dev server
 
 ```sh
 npm run dev
@@ -154,13 +159,20 @@ Request → Gemini 2.5 Flash (key 1 → key 2 → key 3) → Groq
 - Multilingual: English + Malayalam
 - Child-safe: never diagnostic, always encouraging
 
-### 🎓 Student Dashboard
-- Today's adventure, learning zones, progress rings
-- Talk to Lumi (voice + text)
-- Assessments, practice games, study materials
+### 🎓 Student Dashboard & Inclusive Learning Modules
+- Personalized welcome, **Continue Learning**, and profile-recommended activities
+- **8 Individualized Support Modules** (`/student/modules`): Autism, ADHD, Dyslexia, Visual Impairment, Deaf / ISL, Speech Delay, Down Syndrome, and Cerebral Palsy
+- **Indian Sign Language (ISL) Zone** (`/student/sign-language`): A–Z alphabet, Numbers 1–10, 10 everyday vocabulary signs, captioned YouTube lessons, Sign Quiz, and compact embedded MediaPipe `HandLandmarker` camera practice (with Camera-Off mode)
+- **9 Interactive Learning Zones**, **Video Lessons**, **Printable Worksheets**, **Practice Games**, and **Quizzes**
+- Talk to **Lumi** (female-voice browser TTS, English & Malayalam)
 - Rewards island (stars, badges, rainbow points)
-- Accessibility settings (OpenDyslexic, high contrast, large text, reduced motion)
-- 5-step personalised onboarding
+- Accessibility settings (OpenDyslexic, high contrast, large text, large buttons, captions, visual cues, reduced motion)
+- 5-step personalised onboarding (reading level, learning pace, session length, support needs)
+
+### 🌈 Guest Demo Mode (`/guest/dashboard`)
+- Immediate exploration without signup, login, or Supabase writes
+- Interactive single-mode switcher across all 8 support modules plus **Explore All**
+- Embedded ISL camera practice, captioned video lessons, Lumi guest chat, and live accessibility toggles
 
 ### 👨‍👩‍👦 Parent Dashboard
 - Connected children cards with progress rings
@@ -176,10 +188,9 @@ Request → Gemini 2.5 Flash (key 1 → key 2 → key 3) → Groq
 ### 🎙️ Voice System
 | Feature | Implementation |
 |---------|---------------|
-| Speech-to-text | Web Speech API (browser) |
-| Text-to-speech (English) | ElevenLabs Rachel voice → browser fallback |
-| Text-to-speech (Malayalam) | Browser Speech API (`ml-IN`) |
-| Listening states | Toast notifications (no alerts) |
+| Speech-to-text | Web Speech API (browser, English & Malayalam) |
+| Text-to-speech (English & Malayalam) | Browser `speechSynthesis` with female-voice selection & graceful fallback |
+| Controls | Auto-read toggle, Listen replay, Pause, Resume, Stop Speaking |
 
 ### ♿ Accessibility
 - OpenDyslexic font toggle
@@ -228,8 +239,8 @@ GEMINI_API_KEY_2=
 # Groq (AI fallback)
 GROQ_API_KEY=
 
-# ElevenLabs (voice — optional)
-ELEVENLABS_API_KEY=
+# Optional server-only profile recovery
+SUPABASE_SERVICE_ROLE_KEY=
 ```
 ---
 
