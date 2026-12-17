@@ -22,7 +22,7 @@ function familyCode(): string {
 }
 
 export const ensureUserProfileServer = createServerFn({ method: "POST" })
-  .inputValidator((d: { accessToken: string; preferredRole?: Role | undefined }) => d)
+  .validator((d: { accessToken: string; preferredRole?: Role | undefined }) => d)
   .handler(async ({ data }) => {
     const supabaseUrl =
       process.env["VITE_SUPABASE_URL"] || process.env["SUPABASE_URL"] || "";
