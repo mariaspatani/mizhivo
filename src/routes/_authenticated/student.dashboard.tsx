@@ -201,6 +201,9 @@ function StudentDashboard() {
             <Link to="/student/practice" className={playButtonVariants({ tone: "mint" })}>
               🎯 Start practicing
             </Link>
+            <Link to="/student/teachers" className={playButtonVariants({ tone: "sky" })}>
+              👩‍🏫 Find a Teacher
+            </Link>
             <Link to="/student/onboarding" className={playButtonVariants({ tone: "glass" })}>
               ✨ Personalise profile
             </Link>

@@ -12,6 +12,8 @@ export type ReadingLevel = "beginner" | "developing" | "fluent";
 export type LearningPace = "gentle" | "steady" | "challenge";
 export type SessionLength = "short" | "standard" | "extended";
 
+export type UiLanguage = "en" | "ml";
+
 export type Prefs = {
   dark: boolean;
   contrast: boolean;
@@ -29,6 +31,7 @@ export type Prefs = {
   learningPace: LearningPace;
   sessionLength: SessionLength;
   difficulty: 1 | 2 | 3;
+  uiLanguage: UiLanguage;
 };
 
 export const defaultPrefs: Prefs = {
@@ -48,6 +51,7 @@ export const defaultPrefs: Prefs = {
   learningPace: "gentle",
   sessionLength: "short",
   difficulty: 1,
+  uiLanguage: "en",
 };
 
 const STORAGE_PREFIX = "ableverse.prefs";

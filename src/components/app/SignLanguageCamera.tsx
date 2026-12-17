@@ -23,6 +23,35 @@ const MEDIAPIPE_WASM_URL =
 const HAND_LANDMARKER_MODEL_URL =
   "https://storage.googleapis.com/mediapipe-models/hand_landmarker/hand_landmarker/float16/1/hand_landmarker.task";
 
+type CachedLandmarker = {
+  detectForVideo: (video: HTMLVideoElement, timestampMs: number) => { landmarks?: Landmark[][] };
+  close: () => void;
+};
+
+let cachedLandmarker: CachedLandmarker | null = null;
+let landmarkerInitPromise: Promise<CachedLandmarker> | null = null;
+
+async function getCachedHandLandmarker(): Promise<CachedLandmarker> {
+  if (cachedLandmarker) return cachedLandmarker;
+  if (!landmarkerInitPromise) {
+    landmarkerInitPromise = (async () => {
+      const vision = await import("@mediapipe/tasks-vision");
+      const fileset = await vision.FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
+      const instance = await vision.HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: HAND_LANDMARKER_MODEL_URL },
+        runningMode: "VIDEO",
+        numHands: 1,
+      });
+      cachedLandmarker = instance as unknown as CachedLandmarker;
+      return cachedLandmarker;
+    })().catch((err) => {
+      landmarkerInitPromise = null;
+      throw err;
+    });
+  }
+  return landmarkerInitPromise;
+}
+
 type Landmark = { x: number; y: number; z: number };
 
 const HAND_CONNECTIONS: [number, number][] = [
@@ -217,14 +246,7 @@ export function SignLanguageCamera({
     if (videoRef.current) {
       videoRef.current.srcObject = null;
     }
-    if (landmarkerRef.current) {
-      try {
-        landmarkerRef.current.close();
-      } catch {
-        /* ignore */
-      }
-      landmarkerRef.current = null;
-    }
+    landmarkerRef.current = null;
     setHandDetected(false);
   }
 
@@ -309,13 +331,7 @@ export function SignLanguageCamera({
         setDevices(list.filter((d) => d.kind === "videoinput"));
       }
 
-      const vision = await import("@mediapipe/tasks-vision");
-      const fileset = await vision.FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_URL);
-      const landmarker = await vision.HandLandmarker.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: HAND_LANDMARKER_MODEL_URL },
-        runningMode: "VIDEO",
-        numHands: 1,
-      });
+      const landmarker = await getCachedHandLandmarker();
       landmarkerRef.current = landmarker;
       setStatus("active");
 

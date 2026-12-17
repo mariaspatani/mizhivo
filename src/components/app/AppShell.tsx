@@ -20,23 +20,26 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import { Ambience } from "@/components/ableverse/Ambience";
 import { homePathForRole, useAuth, type Role } from "@/lib/auth";
+import { usePrefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
-export type NavItem = { to: string; label: string; emoji: string };
+export type NavItem = { to: string; label: string; labelMl?: string; emoji: string };
 
 export const STUDENT_NAV: NavItem[] = [
-  { to: "/student/dashboard", label: "Home", emoji: "🏠" },
-  { to: "/student/journey", label: "Journey", emoji: "🗺️" },
-  { to: "/student/modules", label: "My Modules", emoji: "🌟" },
-  { to: "/student/materials", label: "Study", emoji: "📚" },
-  { to: "/student/practice", label: "Practice", emoji: "🎮" },
-  { to: "/student/sign-language", label: "Sign Lang", emoji: "🤟" },
-  { to: "/student/ai-teacher", label: "Lumi", emoji: "🌈" },
-  { to: "/student/assessments", label: "Quizzes", emoji: "📝" },
-  { to: "/student/progress", label: "Progress", emoji: "📊" },
-  { to: "/student/achievements", label: "Rewards", emoji: "🏆" },
-  { to: "/student/certificates", label: "Certificates", emoji: "🎓" },
-  { to: "/student/accessibility", label: "Comfort", emoji: "♿" },
+  { to: "/student/dashboard", label: "Home", labelMl: "ഹോം", emoji: "🏠" },
+  { to: "/student/journey", label: "Journey", labelMl: "യാത്ര", emoji: "🗺️" },
+  { to: "/student/modules", label: "My Modules", labelMl: "മൊഡ്യൂളുകൾ", emoji: "🌟" },
+  { to: "/student/materials", label: "Study", labelMl: "പഠനം", emoji: "📚" },
+  { to: "/student/practice", label: "Practice", labelMl: "പരിശീലനം", emoji: "🎮" },
+  { to: "/student/sign-language", label: "Sign Language", labelMl: "സൈൻ ഭാഷ", emoji: "🤟" },
+  { to: "/student/teachers", label: "Teachers", labelMl: "അധ്യാപകർ", emoji: "👩‍🏫" },
+  { to: "/student/ai-teacher", label: "Lumi", labelMl: "ലൂമി", emoji: "🌈" },
+  { to: "/student/assessments", label: "Quizzes", labelMl: "ക്വിസുകൾ", emoji: "📝" },
+  { to: "/student/progress", label: "Progress", labelMl: "പുരോഗതി", emoji: "📊" },
+  { to: "/student/achievements", label: "Rewards", labelMl: "സമ്മാനങ്ങൾ", emoji: "🏆" },
+  { to: "/student/certificates", label: "Certificates", labelMl: "സർട്ടിഫിക്കറ്റുകൾ", emoji: "🎓" },
+  { to: "/student/accessibility", label: "Comfort", labelMl: "സൗകര്യങ്ങൾ", emoji: "♿" },
+  { to: "/student/onboarding", label: "Settings", labelMl: "ക്രമീകരണങ്ങൾ", emoji: "⚙️" },
 ];
 
 export const PARENT_NAV: NavItem[] = [
@@ -48,12 +51,13 @@ export const PARENT_NAV: NavItem[] = [
 ];
 
 export const TEACHER_NAV: NavItem[] = [
-  { to: "/teacher/dashboard", label: "Dashboard", emoji: "🏠" },
-  { to: "/teacher/classes", label: "Classes", emoji: "🏫" },
-  { to: "/teacher/students", label: "Students", emoji: "🧒" },
-  { to: "/teacher/assignments", label: "Assignments", emoji: "📋" },
-  { to: "/teacher/progress", label: "Reports", emoji: "📊" },
-  { to: "/teacher/messages", label: "Collaborate", emoji: "💬" },
+  { to: "/teacher/dashboard", label: "Dashboard", labelMl: "ഡാഷ്ബോർഡ്", emoji: "🏠" },
+  { to: "/teacher/requests", label: "Requests & Builder", labelMl: "അഭ്യർത്ഥനകൾ", emoji: "🤝" },
+  { to: "/teacher/classes", label: "Classes", labelMl: "ക്ലാസുകൾ", emoji: "🏫" },
+  { to: "/teacher/students", label: "Students", labelMl: "വിദ്യാർത്ഥികൾ", emoji: "🧒" },
+  { to: "/teacher/assignments", label: "Assignments", labelMl: "പ്രവർത്തനങ്ങൾ", emoji: "📋" },
+  { to: "/teacher/progress", label: "Reports", labelMl: "റിപ്പോർട്ടുകൾ", emoji: "📊" },
+  { to: "/teacher/messages", label: "Collaborate", labelMl: "സഹകരണം", emoji: "💬" },
 ];
 
 export const SPECIAL_EDUCATOR_NAV: NavItem[] = [
@@ -211,7 +215,9 @@ export function AppShell({
 }) {
   const navigate = useNavigate();
   const { profile, role: actualRole, loading, signOut, switchRole } = useAuth();
+  const { prefs, setPref } = usePrefs();
   const [open, setOpen] = useState(false);
+  const isMl = prefs.uiLanguage === "ml";
 
   useEffect(() => {
     if (!loading && actualRole && actualRole !== role) {
@@ -248,6 +254,14 @@ export function AppShell({
             </Badge>
           ) : null}
           <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPref("uiLanguage", isMl ? "en" : "ml")}
+              className="inline-flex min-h-10 items-center gap-1.5 rounded-full bg-sky/15 px-3 text-xs font-extrabold text-foreground hover:bg-sky/25"
+              aria-label="Toggle language between English and Malayalam"
+            >
+              <span>{isMl ? "🇮🇳 മലയാളം" : "🌍 English"}</span>
+            </button>
             <span className="hidden text-sm font-bold text-muted-foreground md:block">
               {profile?.full_name}
             </span>
@@ -277,9 +291,9 @@ export function AppShell({
         <nav
           aria-label="Sections"
           className={cn(
-            "glass w-60 shrink-0 self-start rounded-[1.75rem] p-3 lg:sticky lg:top-24 lg:block",
+            "glass w-60 shrink-0 rounded-[1.75rem] p-3 lg:sticky lg:top-24 lg:flex lg:min-h-[calc(100vh-7rem)] lg:max-h-[calc(100vh-7rem)] lg:flex-col lg:justify-between lg:overflow-y-auto",
             open
-              ? "fixed inset-x-3 top-22 z-40 w-auto"
+              ? "fixed inset-x-3 top-22 z-40 max-h-[80vh] w-auto overflow-y-auto"
               : "hidden",
           )}
         >
@@ -290,15 +304,25 @@ export function AppShell({
                   to={item.to}
                   onClick={() => setOpen(false)}
                   activeOptions={{ exact: item.to.split("/").length === 2 }}
-                  activeProps={{ className: "bg-sky text-primary-foreground" }}
-                  className="flex min-h-12 items-center gap-3 rounded-2xl px-3 font-bold text-foreground hover:bg-accent"
+                  activeProps={{ className: "bg-sky text-primary-foreground shadow-sm" }}
+                  className="flex min-h-11 items-center gap-3 rounded-2xl px-3 text-sm font-bold text-foreground hover:bg-accent"
                 >
                   <span aria-hidden="true">{item.emoji}</span>
-                  {item.label}
+                  <span>{isMl && item.labelMl ? item.labelMl : item.label}</span>
                 </Link>
               </li>
             ))}
           </ul>
+          <div className="mt-4 border-t border-border/60 pt-3">
+            <button
+              type="button"
+              onClick={() => setPref("uiLanguage", isMl ? "en" : "ml")}
+              className="flex w-full items-center justify-between rounded-2xl bg-card px-3 py-2 text-xs font-extrabold hover:bg-accent"
+            >
+              <span>{isMl ? "ഭാഷ: മലയാളം" : "Language: English"}</span>
+              <span className="text-primary">{isMl ? "EN" : "മലയാളം"}</span>
+            </button>
+          </div>
         </nav>
         <main className="min-w-0 flex-1">{children}</main>
       </div>

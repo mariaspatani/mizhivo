@@ -52,16 +52,26 @@ export const ISL_VOCABULARY = [
 ];
 
 export const ISL_NUMBERS = [
-  { num: "1", emoji: "1️⃣", handEmoji: "☝️", howTo: "Hold up your index finger straight." },
-  { num: "2", emoji: "2️⃣", handEmoji: "✌️", howTo: "Hold up index and middle fingers." },
-  { num: "3", emoji: "3️⃣", handEmoji: "🤟", howTo: "Hold up thumb, index, and middle fingers." },
-  { num: "4", emoji: "4️⃣", handEmoji: "🖖", howTo: "Hold up 4 fingers with thumb tucked in." },
-  { num: "5", emoji: "5️⃣", handEmoji: "🖐️", howTo: "Open all 5 fingers wide!" },
-  { num: "6", emoji: "6️⃣", handEmoji: "🤙", howTo: "Touch pinky and thumb, 3 fingers up." },
-  { num: "7", emoji: "7️⃣", handEmoji: "🤏", howTo: "Touch ring finger and thumb." },
-  { num: "8", emoji: "8️⃣", handEmoji: "👌", howTo: "Touch middle finger and thumb." },
-  { num: "9", emoji: "9️⃣", handEmoji: "👌", howTo: "Touch index finger and thumb (like F)." },
-  { num: "10", emoji: "🔟", handEmoji: "👍", howTo: "Make a thumbs-up and give a gentle shake." },
+  { num: "1", emoji: "1️⃣", handEmoji: "☝️", howTo: "Hold up your index finger straight.", howToMl: "ചൂണ്ടുവിരൽ നേരെ ഉയർത്തുക." },
+  { num: "2", emoji: "2️⃣", handEmoji: "✌️", howTo: "Hold up index and middle fingers.", howToMl: "ചൂണ്ടുവിരലും നടുവിരലും ഉയർത്തുക." },
+  { num: "3", emoji: "3️⃣", handEmoji: "🤟", howTo: "Hold up thumb, index, and middle fingers.", howToMl: "തള്ളവിരലും ചൂണ്ടുവിരലും നടുവിരലും ഉയർത്തുക." },
+  { num: "4", emoji: "4️⃣", handEmoji: "🖖", howTo: "Hold up 4 fingers with thumb tucked in.", howToMl: "തള്ളവിരൽ മടക്കി 4 വിരലുകൾ ഉയർത്തുക." },
+  { num: "5", emoji: "5️⃣", handEmoji: "🖐️", howTo: "Open all 5 fingers wide!", howToMl: "5 വിരലുകളും വിടർത്തി കാണിക്കുക." },
+  { num: "6", emoji: "6️⃣", handEmoji: "🤙", howTo: "Touch pinky and thumb, 3 fingers up.", howToMl: "ചെറുവിരലും തള്ളവിരലും തൊട്ട് 3 വിരലുകൾ ഉയർത്തുക." },
+  { num: "7", emoji: "7️⃣", handEmoji: "🤏", howTo: "Touch ring finger and thumb.", howToMl: "മോതിരവിരലും തള്ളവിരലും തൊടുക." },
+  { num: "8", emoji: "8️⃣", handEmoji: "👌", howTo: "Touch middle finger and thumb.", howToMl: "നടുവിരലും തള്ളവിരലും തൊടുക." },
+  { num: "9", emoji: "9️⃣", handEmoji: "👌", howTo: "Touch index finger and thumb (like F).", howToMl: "ചൂണ്ടുവിരലും തള്ളവിരലും ചേർത്ത് വൃത്തമാക്കുക." },
+  { num: "10", emoji: "🔟", handEmoji: "👍", howTo: "Make a thumbs-up and give a gentle shake.", howToMl: "തള്ളവിരൽ ഉയർത്തി പതുക്കെ കുലുക്കുക." },
+  { num: "11", emoji: "1️⃣1️⃣", handEmoji: "☝️", howTo: "Show closed fist, then flick index finger up twice.", howToMl: "മുഷ്ടി ചുരുട്ടി ചൂണ്ടുവിരൽ രണ്ട് തവണ ഉയർത്തുക." },
+  { num: "12", emoji: "1️⃣2️⃣", handEmoji: "✌️", howTo: "Show closed fist, then flick 2 fingers up twice.", howToMl: "മുഷ്ടി ചുരുട്ടി 2 വിരലുകൾ രണ്ട് തവണ ഉയർത്തുക." },
+  { num: "13", emoji: "1️⃣3️⃣", handEmoji: "🤟", howTo: "Hold 3 fingers up and bend gently twice.", howToMl: "3 വിരലുകൾ ഉയർത്തി പതുക്കെ വളയ്ക്കുക." },
+  { num: "14", emoji: "1️⃣4️⃣", handEmoji: "🖖", howTo: "Hold 4 fingers up with thumb tucked and bend twice.", howToMl: "4 വിരലുകൾ ഉയർത്തി പതുക്കെ മടക്കുക." },
+  { num: "15", emoji: "1️⃣5️⃣", handEmoji: "🖐️", howTo: "Open all 5 fingers and bend gently toward palm.", howToMl: "5 വിരലുകളും വിടർത്തി പതുക്കെ ഉള്ളിലേക്ക് മടക്കുക." },
+  { num: "16", emoji: "1️⃣6️⃣", handEmoji: "🤙", howTo: "Show 10 (thumb) then 6 (pinky + thumb).", howToMl: "10 കാണിച്ച ശേഷം 6-ന്റെ ആകൃതി കാണിക്കുക." },
+  { num: "17", emoji: "1️⃣7️⃣", handEmoji: "🤏", howTo: "Show 10 then touch ring finger and thumb.", howToMl: "10 കാണിച്ച ശേഷം മോതിരവിരലും തള്ളവിരലും തൊടുക." },
+  { num: "18", emoji: "1️⃣8️⃣", handEmoji: "👌", howTo: "Show 10 then touch middle finger and thumb.", howToMl: "10 കാണിച്ച ശേഷം നടുവിരലും തള്ളവിരലും തൊടുക." },
+  { num: "19", emoji: "1️⃣9️⃣", handEmoji: "👌", howTo: "Show 10 then touch index finger and thumb.", howToMl: "10 കാണിച്ച ശേഷം ചൂണ്ടുവിരലും തള്ളവിരലും തൊടുക." },
+  { num: "20", emoji: "2️⃣0️⃣", handEmoji: "🤏", howTo: "Open and close thumb and index finger twice like a beak.", howToMl: "തള്ളവിരലും ചൂണ്ടുവിരലും രണ്ട് തവണ തുറന്നടയ്ക്കുക." },
 ];
 
 export const ISL_QUIZ_ITEMS = [

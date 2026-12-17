@@ -311,6 +311,63 @@ export type Database = {
         }
         Relationships: []
       }
+      custom_activities: {
+        Row: {
+          activity_type: string
+          created_at: string
+          difficulty: number
+          due_date: string | null
+          id: string
+          instructions: string
+          questions: Json
+          resources: Json
+          score: number | null
+          status: string
+          student_answers: Json
+          student_id: string
+          submitted_at: string | null
+          teacher_feedback: string
+          teacher_id: string
+          title: string
+        }
+        Insert: {
+          activity_type?: string
+          created_at?: string
+          difficulty?: number
+          due_date?: string | null
+          id?: string
+          instructions?: string
+          questions?: Json
+          resources?: Json
+          score?: number | null
+          status?: string
+          student_answers?: Json
+          student_id: string
+          submitted_at?: string | null
+          teacher_feedback?: string
+          teacher_id: string
+          title: string
+        }
+        Update: {
+          activity_type?: string
+          created_at?: string
+          difficulty?: number
+          due_date?: string | null
+          id?: string
+          instructions?: string
+          questions?: Json
+          resources?: Json
+          score?: number | null
+          status?: string
+          student_answers?: Json
+          student_id?: string
+          submitted_at?: string | null
+          teacher_feedback?: string
+          teacher_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       educator_student_links: {
         Row: {
           created_at: string
@@ -745,25 +802,85 @@ export type Database = {
       }
       teacher_profiles: {
         Row: {
+          age_groups: string[]
+          availability: string
+          bio: string
           created_at: string
+          display_name: string
+          experience_years: number
           institution: string
+          is_public: boolean
+          qualifications: string
           specialization: string
+          subjects: string[]
+          supported_needs: string[]
           teacher_code: string
           user_id: string
         }
         Insert: {
+          age_groups?: string[]
+          availability?: string
+          bio?: string
           created_at?: string
+          display_name?: string
+          experience_years?: number
           institution?: string
+          is_public?: boolean
+          qualifications?: string
           specialization?: string
+          subjects?: string[]
+          supported_needs?: string[]
           teacher_code: string
           user_id: string
         }
         Update: {
+          age_groups?: string[]
+          availability?: string
+          bio?: string
           created_at?: string
+          display_name?: string
+          experience_years?: number
           institution?: string
+          is_public?: boolean
+          qualifications?: string
           specialization?: string
+          subjects?: string[]
+          supported_needs?: string[]
           teacher_code?: string
           user_id?: string
+        }
+        Relationships: []
+      }
+      teacher_student_requests: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          responded_at: string | null
+          status: string
+          student_id: string
+          support_focus: string[]
+          teacher_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message?: string
+          responded_at?: string | null
+          status?: string
+          student_id: string
+          support_focus?: string[]
+          teacher_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          responded_at?: string | null
+          status?: string
+          student_id?: string
+          support_focus?: string[]
+          teacher_id?: string
         }
         Relationships: []
       }

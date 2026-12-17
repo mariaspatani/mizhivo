@@ -31,7 +31,7 @@ const TABS: { id: Tab; label: string; emoji: string }[] = [
   { id: "alphabet", label: "ISL Alphabet A–Z", emoji: "🤟" },
   { id: "camera", label: "Camera Practice", emoji: "📷" },
   { id: "vocabulary", label: "Vocabulary", emoji: "💬" },
-  { id: "numbers", label: "Numbers 1–10", emoji: "🔢" },
+  { id: "numbers", label: "Numbers 1–20", emoji: "🔢" },
   { id: "videos", label: "Captioned Videos", emoji: "🎬" },
   { id: "quiz", label: "Sign Quiz", emoji: "📝" },
 ];
@@ -250,16 +250,26 @@ function SignLanguageZone() {
         </div>
       ) : null}
 
-      {/* 4. Numbers 1–10 */}
+      {/* 4. Numbers 1–20 */}
       {tab === "numbers" ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
           {ISL_NUMBERS.map((n) => (
-            <Panel key={n.num} className="text-center">
-              <p className="text-5xl" aria-hidden="true">
-                {n.emoji}
-              </p>
-              <h3 className="mt-2 font-display text-2xl font-extrabold">Number {n.num}</h3>
-              <p className="mt-2 text-xs font-semibold text-muted-foreground">{n.howTo}</p>
+            <Panel key={n.num} className="flex flex-col justify-between text-center">
+              <div>
+                <p className="text-4xl" aria-hidden="true">
+                  {n.emoji} {n.handEmoji}
+                </p>
+                <h3 className="mt-2 font-display text-2xl font-extrabold">Number {n.num}</h3>
+                <p className="mt-1 text-xs font-semibold text-foreground">{n.howTo}</p>
+                <p className="mt-1 text-xs font-bold text-grape">{n.howToMl}</p>
+              </div>
+              <PlayButton
+                tone="glass"
+                className="mt-3 w-full"
+                onClick={() => speak(`Number ${n.num}. ${n.howTo}`, "en")}
+              >
+                <Volume2 className="size-3.5" aria-hidden="true" /> Hear
+              </PlayButton>
             </Panel>
           ))}
         </div>
