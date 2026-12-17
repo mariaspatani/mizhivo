@@ -141,8 +141,19 @@ const LUMI_FALLBACK_REPLIES = [
   "Amazing curiosity! 🌈 Create a free account anytime so I can save your stars.",
 ];
 
+type GuestRoleDemo = "student" | "parent" | "teacher" | "special_educator" | "specialist";
+
+const GUEST_ROLE_TABS: { id: GuestRoleDemo; label: string; emoji: string }[] = [
+  { id: "student", label: "Student Demo", emoji: "👧" },
+  { id: "parent", label: "Parent Demo", emoji: "👨‍👩‍👧" },
+  { id: "teacher", label: "General Teacher Demo", emoji: "👩‍🏫" },
+  { id: "special_educator", label: "Special Educator Demo", emoji: "🧩" },
+  { id: "specialist", label: "Specialist Demo", emoji: "🗣️" },
+];
+
 function GuestDashboard() {
   const { prefs, toggle, setPref } = usePrefs();
+  const [guestRole, setGuestRole] = useState<GuestRoleDemo>("student");
 
   // Part 1: Autism is initial default; clicking another mode immediately switches to that mode
   const [selectedMode, setSelectedMode] = useState<DemoExperienceId>("autism");
@@ -347,7 +358,29 @@ function GuestDashboard() {
             </p>
           </div>
 
-          <div className="mt-5 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Demo learning modes">
+          <div className="mt-4 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Guest role demos">
+            {GUEST_ROLE_TABS.map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={guestRole === tab.id}
+                onClick={() => setGuestRole(tab.id)}
+                className={cn(
+                  "inline-flex min-h-10 items-center gap-2 rounded-full border-2 px-4 text-sm font-extrabold transition",
+                  guestRole === tab.id
+                    ? "border-transparent bg-grape text-primary-foreground shadow-sm"
+                    : "border-border bg-card hover:bg-accent",
+                )}
+              >
+                <span aria-hidden="true">{tab.emoji}</span>
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          {guestRole === "student" ? (
+            <div className="mt-4 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Demo learning modes">
             {DEMO_EXPERIENCES.map((exp) => {
               const active = !exploreAll && selectedMode === exp.id;
               return (
@@ -380,7 +413,112 @@ function GuestDashboard() {
               Explore All
             </button>
           </div>
+          ) : null}
         </Panel>
+
+        {guestRole === "parent" ? (
+          <Panel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-extrabold">👨‍👩‍👧 Parent Demo — Aarav&apos;s Learning Overview</h2>
+              <Badge className="bg-sun text-sun-foreground border-0 font-extrabold">DEMO</Badge>
+            </div>
+            <div className="mt-4 grid gap-4 sm:grid-cols-3">
+              <div className="rounded-2xl bg-card p-4">
+                <p className="text-xs font-bold text-muted-foreground">Weekly Activity</p>
+                <p className="font-display text-2xl font-extrabold text-primary">42 mins</p>
+                <p className="text-xs font-semibold text-muted-foreground">4 lessons • 88% accuracy</p>
+              </div>
+              <div className="rounded-2xl bg-card p-4">
+                <p className="text-xs font-bold text-muted-foreground">Family QR Code</p>
+                <p className="font-display text-2xl font-extrabold text-grape">ABL-DEMO26</p>
+                <p className="text-xs font-semibold text-muted-foreground">Connected to Aarav (Age 8)</p>
+              </div>
+              <div className="rounded-2xl bg-card p-4">
+                <p className="text-xs font-bold text-muted-foreground">Verified Certificates</p>
+                <p className="font-display text-2xl font-extrabold text-mint-foreground">1 Sample</p>
+                <p className="text-xs font-semibold text-muted-foreground">Learning Zone Explorer</p>
+              </div>
+            </div>
+            <p className="mt-4 rounded-2xl bg-sky/15 p-4 text-sm font-semibold">
+              🤝 <strong>Educator Update (DEMO):</strong> Special Educator Ms. Meera shared: &ldquo;Aarav enjoys 5-minute visual phonics cards and responds well to First–Then breaks.&rdquo;
+            </p>
+          </Panel>
+        ) : null}
+
+        {guestRole === "teacher" ? (
+          <Panel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-extrabold">👩‍🏫 General Teacher Demo — Inclusive Classroom</h2>
+              <Badge className="bg-sun text-sun-foreground border-0 font-extrabold">DEMO</Badge>
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl bg-card p-4">
+                <h3 className="font-display font-extrabold">🏫 Sample Class: Grade 3 Inclusive</h3>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">12 students • 3 active individualized plans</p>
+                <PlayButton tone="sky" className="mt-3" onClick={() => toast.success("Demo assignment sent to Grade 3!")}>
+                  Assign Phonics Activity (Demo)
+                </PlayButton>
+              </div>
+              <div className="rounded-2xl bg-card p-4">
+                <h3 className="font-display font-extrabold">🤝 Collaborate with Specialists</h3>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                  Review accommodations suggested by Special Educators, Speech Specialists &amp; ISL Instructors.
+                </p>
+              </div>
+            </div>
+          </Panel>
+        ) : null}
+
+        {guestRole === "special_educator" ? (
+          <Panel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-extrabold">🧩 Special Educator Demo — Individualized Support</h2>
+              <Badge className="bg-sun text-sun-foreground border-0 font-extrabold">DEMO</Badge>
+            </div>
+            <div className="mt-4 grid gap-4 md:grid-cols-2">
+              <div className="rounded-2xl bg-card p-4">
+                <p className="font-display font-extrabold">Sample Plan: Dyslexia + ADHD Accommodations</p>
+                <ul className="mt-2 space-y-1 text-xs font-semibold text-muted-foreground">
+                  <li>• OpenDyslexic font + 125% text scale</li>
+                  <li>• 5-minute sprint blocks with calm break reminders</li>
+                  <li>• Audio-supported highlighted reading</li>
+                </ul>
+              </div>
+              <div className="rounded-2xl bg-card p-4">
+                <p className="font-display font-extrabold">Non-Diagnostic Observation Log</p>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">
+                  Record strengths, pacing notes, and share updates with teachers and connected parents.
+                </p>
+              </div>
+            </div>
+          </Panel>
+        ) : null}
+
+        {guestRole === "specialist" ? (
+          <Panel>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-extrabold">🗣️ Specialist Demo — Speech, ISL &amp; OT Collaboration</h2>
+              <Badge className="bg-sun text-sun-foreground border-0 font-extrabold">DEMO</Badge>
+            </div>
+            <div className="mt-4 grid gap-3 sm:grid-cols-3">
+              <div className="rounded-2xl bg-card p-4">
+                <p className="font-display font-extrabold">🗣️ Speech Specialist</p>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">Picture naming, bilingual word matching &amp; optional mic practice.</p>
+              </div>
+              <div className="rounded-2xl bg-card p-4">
+                <p className="font-display font-extrabold">🤟 Sign Language Instructor</p>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">ISL A–Z, 1–10, captioned videos &amp; MediaPipe camera practice.</p>
+              </div>
+              <div className="rounded-2xl bg-card p-4">
+                <p className="font-display font-extrabold">🖐️ Occupational Therapist</p>
+                <p className="mt-1 text-xs font-semibold text-muted-foreground">Large-target switch-friendly tasks &amp; daily living checklists.</p>
+              </div>
+            </div>
+          </Panel>
+        ) : null}
+
+        {guestRole === "student" ? (
+          <>
 
         {/* PART 6: Autism Learning Zone */}
         {showSection("autism") ? (
@@ -1097,6 +1235,9 @@ function GuestDashboard() {
         </Panel>
 
         {/* CTA */}
+        </>
+        ) : null}
+
         <div className="flex flex-wrap justify-center gap-3 pb-8">
           <Link to="/signup">
             <PlayButton tone="sky" size="lg">✨ Create Free Account</PlayButton>

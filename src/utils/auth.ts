@@ -1,9 +1,9 @@
 import type { User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
-import type { Role } from "@/lib/auth";
+import { ALL_ROLES, type Role } from "@/lib/auth";
 
 export function isValidRole(value: unknown): value is Role {
-  return value === "student" || value === "parent" || value === "teacher";
+  return typeof value === "string" && (ALL_ROLES as string[]).includes(value);
 }
 
 export async function isAuthenticated(): Promise<boolean> {

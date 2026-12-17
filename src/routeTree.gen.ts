@@ -16,9 +16,14 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SignupRouteImport } from './routes/signup'
+import { Route as AuthenticatedOccupationalTherapistRouteImport } from './routes/_authenticated/occupational-therapist'
 import { Route as AuthenticatedParentRouteImport } from './routes/_authenticated/parent'
+import { Route as AuthenticatedSignInstructorRouteImport } from './routes/_authenticated/sign-instructor'
+import { Route as AuthenticatedSpecialEducatorRouteImport } from './routes/_authenticated/special-educator'
+import { Route as AuthenticatedSpeechSpecialistRouteImport } from './routes/_authenticated/speech-specialist'
 import { Route as AuthenticatedStudentRouteImport } from './routes/_authenticated/student'
 import { Route as AuthenticatedTeacherRouteImport } from './routes/_authenticated/teacher'
+import { Route as AuthenticatedOccupationalTherapistDashboardRouteImport } from './routes/_authenticated/occupational-therapist.dashboard'
 import { Route as AuthenticatedParentIndexRouteImport } from './routes/_authenticated/parent.index'
 import { Route as AuthenticatedParentAiAssistantRouteImport } from './routes/_authenticated/parent.ai-assistant'
 import { Route as AuthenticatedParentAssessmentsRouteImport } from './routes/_authenticated/parent.assessments'
@@ -27,13 +32,18 @@ import { Route as AuthenticatedParentDashboardRouteImport } from './routes/_auth
 import { Route as AuthenticatedParentMessagesRouteImport } from './routes/_authenticated/parent.messages'
 import { Route as AuthenticatedParentProgressRouteImport } from './routes/_authenticated/parent.progress'
 import { Route as AuthenticatedParentReportsRouteImport } from './routes/_authenticated/parent.reports'
+import { Route as AuthenticatedSignInstructorDashboardRouteImport } from './routes/_authenticated/sign-instructor.dashboard'
+import { Route as AuthenticatedSpecialEducatorDashboardRouteImport } from './routes/_authenticated/special-educator.dashboard'
+import { Route as AuthenticatedSpeechSpecialistDashboardRouteImport } from './routes/_authenticated/speech-specialist.dashboard'
 import { Route as AuthenticatedStudentIndexRouteImport } from './routes/_authenticated/student.index'
 import { Route as AuthenticatedStudentAccessibilityRouteImport } from './routes/_authenticated/student.accessibility'
 import { Route as AuthenticatedStudentAchievementsRouteImport } from './routes/_authenticated/student.achievements'
 import { Route as AuthenticatedStudentAiTeacherRouteImport } from './routes/_authenticated/student.ai-teacher'
 import { Route as AuthenticatedStudentAssessmentsRouteImport } from './routes/_authenticated/student.assessments'
+import { Route as AuthenticatedStudentCertificatesRouteImport } from './routes/_authenticated/student.certificates'
 import { Route as AuthenticatedStudentDashboardRouteImport } from './routes/_authenticated/student.dashboard'
 import { Route as AuthenticatedStudentEnglishRouteImport } from './routes/_authenticated/student.english'
+import { Route as AuthenticatedStudentJourneyRouteImport } from './routes/_authenticated/student.journey'
 import { Route as AuthenticatedStudentMaterialsRouteImport } from './routes/_authenticated/student.materials'
 import { Route as AuthenticatedStudentModulesRouteImport } from './routes/_authenticated/student.modules'
 import { Route as AuthenticatedStudentOnboardingRouteImport } from './routes/_authenticated/student.onboarding'
@@ -84,11 +94,35 @@ const SignupRoute = SignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedOccupationalTherapistRoute =
+  AuthenticatedOccupationalTherapistRouteImport.update({
+    id: '/occupational-therapist',
+    path: '/occupational-therapist',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedParentRoute = AuthenticatedParentRouteImport.update({
   id: '/parent',
   path: '/parent',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedSignInstructorRoute =
+  AuthenticatedSignInstructorRouteImport.update({
+    id: '/sign-instructor',
+    path: '/sign-instructor',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSpecialEducatorRoute =
+  AuthenticatedSpecialEducatorRouteImport.update({
+    id: '/special-educator',
+    path: '/special-educator',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedSpeechSpecialistRoute =
+  AuthenticatedSpeechSpecialistRouteImport.update({
+    id: '/speech-specialist',
+    path: '/speech-specialist',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedStudentRoute = AuthenticatedStudentRouteImport.update({
   id: '/student',
   path: '/student',
@@ -99,6 +133,12 @@ const AuthenticatedTeacherRoute = AuthenticatedTeacherRouteImport.update({
   path: '/teacher',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedOccupationalTherapistDashboardRoute =
+  AuthenticatedOccupationalTherapistDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedOccupationalTherapistRoute,
+  } as any)
 const AuthenticatedParentIndexRoute =
   AuthenticatedParentIndexRouteImport.update({
     id: '/',
@@ -147,6 +187,24 @@ const AuthenticatedParentReportsRoute =
     path: '/reports',
     getParentRoute: () => AuthenticatedParentRoute,
   } as any)
+const AuthenticatedSignInstructorDashboardRoute =
+  AuthenticatedSignInstructorDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedSignInstructorRoute,
+  } as any)
+const AuthenticatedSpecialEducatorDashboardRoute =
+  AuthenticatedSpecialEducatorDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedSpecialEducatorRoute,
+  } as any)
+const AuthenticatedSpeechSpecialistDashboardRoute =
+  AuthenticatedSpeechSpecialistDashboardRouteImport.update({
+    id: '/dashboard',
+    path: '/dashboard',
+    getParentRoute: () => AuthenticatedSpeechSpecialistRoute,
+  } as any)
 const AuthenticatedStudentIndexRoute =
   AuthenticatedStudentIndexRouteImport.update({
     id: '/',
@@ -177,6 +235,12 @@ const AuthenticatedStudentAssessmentsRoute =
     path: '/assessments',
     getParentRoute: () => AuthenticatedStudentRoute,
   } as any)
+const AuthenticatedStudentCertificatesRoute =
+  AuthenticatedStudentCertificatesRouteImport.update({
+    id: '/certificates',
+    path: '/certificates',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
 const AuthenticatedStudentDashboardRoute =
   AuthenticatedStudentDashboardRouteImport.update({
     id: '/dashboard',
@@ -187,6 +251,12 @@ const AuthenticatedStudentEnglishRoute =
   AuthenticatedStudentEnglishRouteImport.update({
     id: '/english',
     path: '/english',
+    getParentRoute: () => AuthenticatedStudentRoute,
+  } as any)
+const AuthenticatedStudentJourneyRoute =
+  AuthenticatedStudentJourneyRouteImport.update({
+    id: '/journey',
+    path: '/journey',
     getParentRoute: () => AuthenticatedStudentRoute,
   } as any)
 const AuthenticatedStudentMaterialsRoute =
@@ -291,9 +361,14 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/occupational-therapist': typeof AuthenticatedOccupationalTherapistRouteWithChildren
   '/parent': typeof AuthenticatedParentRouteWithChildren
+  '/sign-instructor': typeof AuthenticatedSignInstructorRouteWithChildren
+  '/special-educator': typeof AuthenticatedSpecialEducatorRouteWithChildren
+  '/speech-specialist': typeof AuthenticatedSpeechSpecialistRouteWithChildren
   '/student': typeof AuthenticatedStudentRouteWithChildren
   '/teacher': typeof AuthenticatedTeacherRouteWithChildren
+  '/occupational-therapist/dashboard': typeof AuthenticatedOccupationalTherapistDashboardRoute
   '/parent/ai-assistant': typeof AuthenticatedParentAiAssistantRoute
   '/parent/assessments': typeof AuthenticatedParentAssessmentsRoute
   '/parent/children': typeof AuthenticatedParentChildrenRoute
@@ -301,12 +376,17 @@ export interface FileRoutesByFullPath {
   '/parent/messages': typeof AuthenticatedParentMessagesRoute
   '/parent/progress': typeof AuthenticatedParentProgressRoute
   '/parent/reports': typeof AuthenticatedParentReportsRoute
+  '/sign-instructor/dashboard': typeof AuthenticatedSignInstructorDashboardRoute
+  '/special-educator/dashboard': typeof AuthenticatedSpecialEducatorDashboardRoute
+  '/speech-specialist/dashboard': typeof AuthenticatedSpeechSpecialistDashboardRoute
   '/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
   '/student/achievements': typeof AuthenticatedStudentAchievementsRoute
   '/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
   '/student/assessments': typeof AuthenticatedStudentAssessmentsRoute
+  '/student/certificates': typeof AuthenticatedStudentCertificatesRoute
   '/student/dashboard': typeof AuthenticatedStudentDashboardRoute
   '/student/english': typeof AuthenticatedStudentEnglishRoute
+  '/student/journey': typeof AuthenticatedStudentJourneyRoute
   '/student/materials': typeof AuthenticatedStudentMaterialsRoute
   '/student/modules': typeof AuthenticatedStudentModulesRoute
   '/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
@@ -332,6 +412,11 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/occupational-therapist': typeof AuthenticatedOccupationalTherapistRouteWithChildren
+  '/sign-instructor': typeof AuthenticatedSignInstructorRouteWithChildren
+  '/special-educator': typeof AuthenticatedSpecialEducatorRouteWithChildren
+  '/speech-specialist': typeof AuthenticatedSpeechSpecialistRouteWithChildren
+  '/occupational-therapist/dashboard': typeof AuthenticatedOccupationalTherapistDashboardRoute
   '/parent/ai-assistant': typeof AuthenticatedParentAiAssistantRoute
   '/parent/assessments': typeof AuthenticatedParentAssessmentsRoute
   '/parent/children': typeof AuthenticatedParentChildrenRoute
@@ -339,12 +424,17 @@ export interface FileRoutesByTo {
   '/parent/messages': typeof AuthenticatedParentMessagesRoute
   '/parent/progress': typeof AuthenticatedParentProgressRoute
   '/parent/reports': typeof AuthenticatedParentReportsRoute
+  '/sign-instructor/dashboard': typeof AuthenticatedSignInstructorDashboardRoute
+  '/special-educator/dashboard': typeof AuthenticatedSpecialEducatorDashboardRoute
+  '/speech-specialist/dashboard': typeof AuthenticatedSpeechSpecialistDashboardRoute
   '/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
   '/student/achievements': typeof AuthenticatedStudentAchievementsRoute
   '/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
   '/student/assessments': typeof AuthenticatedStudentAssessmentsRoute
+  '/student/certificates': typeof AuthenticatedStudentCertificatesRoute
   '/student/dashboard': typeof AuthenticatedStudentDashboardRoute
   '/student/english': typeof AuthenticatedStudentEnglishRoute
+  '/student/journey': typeof AuthenticatedStudentJourneyRoute
   '/student/materials': typeof AuthenticatedStudentMaterialsRoute
   '/student/modules': typeof AuthenticatedStudentModulesRoute
   '/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
@@ -373,9 +463,14 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/reset-password': typeof ResetPasswordRoute
   '/signup': typeof SignupRoute
+  '/_authenticated/occupational-therapist': typeof AuthenticatedOccupationalTherapistRouteWithChildren
   '/_authenticated/parent': typeof AuthenticatedParentRouteWithChildren
+  '/_authenticated/sign-instructor': typeof AuthenticatedSignInstructorRouteWithChildren
+  '/_authenticated/special-educator': typeof AuthenticatedSpecialEducatorRouteWithChildren
+  '/_authenticated/speech-specialist': typeof AuthenticatedSpeechSpecialistRouteWithChildren
   '/_authenticated/student': typeof AuthenticatedStudentRouteWithChildren
   '/_authenticated/teacher': typeof AuthenticatedTeacherRouteWithChildren
+  '/_authenticated/occupational-therapist/dashboard': typeof AuthenticatedOccupationalTherapistDashboardRoute
   '/_authenticated/parent/ai-assistant': typeof AuthenticatedParentAiAssistantRoute
   '/_authenticated/parent/assessments': typeof AuthenticatedParentAssessmentsRoute
   '/_authenticated/parent/children': typeof AuthenticatedParentChildrenRoute
@@ -383,12 +478,17 @@ export interface FileRoutesById {
   '/_authenticated/parent/messages': typeof AuthenticatedParentMessagesRoute
   '/_authenticated/parent/progress': typeof AuthenticatedParentProgressRoute
   '/_authenticated/parent/reports': typeof AuthenticatedParentReportsRoute
+  '/_authenticated/sign-instructor/dashboard': typeof AuthenticatedSignInstructorDashboardRoute
+  '/_authenticated/special-educator/dashboard': typeof AuthenticatedSpecialEducatorDashboardRoute
+  '/_authenticated/speech-specialist/dashboard': typeof AuthenticatedSpeechSpecialistDashboardRoute
   '/_authenticated/student/accessibility': typeof AuthenticatedStudentAccessibilityRoute
   '/_authenticated/student/achievements': typeof AuthenticatedStudentAchievementsRoute
   '/_authenticated/student/ai-teacher': typeof AuthenticatedStudentAiTeacherRoute
   '/_authenticated/student/assessments': typeof AuthenticatedStudentAssessmentsRoute
+  '/_authenticated/student/certificates': typeof AuthenticatedStudentCertificatesRoute
   '/_authenticated/student/dashboard': typeof AuthenticatedStudentDashboardRoute
   '/_authenticated/student/english': typeof AuthenticatedStudentEnglishRoute
+  '/_authenticated/student/journey': typeof AuthenticatedStudentJourneyRoute
   '/_authenticated/student/materials': typeof AuthenticatedStudentMaterialsRoute
   '/_authenticated/student/modules': typeof AuthenticatedStudentModulesRoute
   '/_authenticated/student/onboarding': typeof AuthenticatedStudentOnboardingRoute
@@ -416,9 +516,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/signup'
+    | '/occupational-therapist'
     | '/parent'
+    | '/sign-instructor'
+    | '/special-educator'
+    | '/speech-specialist'
     | '/student'
     | '/teacher'
+    | '/occupational-therapist/dashboard'
     | '/parent/ai-assistant'
     | '/parent/assessments'
     | '/parent/children'
@@ -426,12 +531,17 @@ export interface FileRouteTypes {
     | '/parent/messages'
     | '/parent/progress'
     | '/parent/reports'
+    | '/sign-instructor/dashboard'
+    | '/special-educator/dashboard'
+    | '/speech-specialist/dashboard'
     | '/student/accessibility'
     | '/student/achievements'
     | '/student/ai-teacher'
     | '/student/assessments'
+    | '/student/certificates'
     | '/student/dashboard'
     | '/student/english'
+    | '/student/journey'
     | '/student/materials'
     | '/student/modules'
     | '/student/onboarding'
@@ -457,6 +567,11 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/signup'
+    | '/occupational-therapist'
+    | '/sign-instructor'
+    | '/special-educator'
+    | '/speech-specialist'
+    | '/occupational-therapist/dashboard'
     | '/parent/ai-assistant'
     | '/parent/assessments'
     | '/parent/children'
@@ -464,12 +579,17 @@ export interface FileRouteTypes {
     | '/parent/messages'
     | '/parent/progress'
     | '/parent/reports'
+    | '/sign-instructor/dashboard'
+    | '/special-educator/dashboard'
+    | '/speech-specialist/dashboard'
     | '/student/accessibility'
     | '/student/achievements'
     | '/student/ai-teacher'
     | '/student/assessments'
+    | '/student/certificates'
     | '/student/dashboard'
     | '/student/english'
+    | '/student/journey'
     | '/student/materials'
     | '/student/modules'
     | '/student/onboarding'
@@ -497,9 +617,14 @@ export interface FileRouteTypes {
     | '/login'
     | '/reset-password'
     | '/signup'
+    | '/_authenticated/occupational-therapist'
     | '/_authenticated/parent'
+    | '/_authenticated/sign-instructor'
+    | '/_authenticated/special-educator'
+    | '/_authenticated/speech-specialist'
     | '/_authenticated/student'
     | '/_authenticated/teacher'
+    | '/_authenticated/occupational-therapist/dashboard'
     | '/_authenticated/parent/ai-assistant'
     | '/_authenticated/parent/assessments'
     | '/_authenticated/parent/children'
@@ -507,12 +632,17 @@ export interface FileRouteTypes {
     | '/_authenticated/parent/messages'
     | '/_authenticated/parent/progress'
     | '/_authenticated/parent/reports'
+    | '/_authenticated/sign-instructor/dashboard'
+    | '/_authenticated/special-educator/dashboard'
+    | '/_authenticated/speech-specialist/dashboard'
     | '/_authenticated/student/accessibility'
     | '/_authenticated/student/achievements'
     | '/_authenticated/student/ai-teacher'
     | '/_authenticated/student/assessments'
+    | '/_authenticated/student/certificates'
     | '/_authenticated/student/dashboard'
     | '/_authenticated/student/english'
+    | '/_authenticated/student/journey'
     | '/_authenticated/student/materials'
     | '/_authenticated/student/modules'
     | '/_authenticated/student/onboarding'
@@ -594,11 +724,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignupRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/occupational-therapist': {
+      id: '/_authenticated/occupational-therapist'
+      path: '/occupational-therapist'
+      fullPath: '/occupational-therapist'
+      preLoaderRoute: typeof AuthenticatedOccupationalTherapistRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/parent': {
       id: '/_authenticated/parent'
       path: '/parent'
       fullPath: '/parent'
       preLoaderRoute: typeof AuthenticatedParentRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/sign-instructor': {
+      id: '/_authenticated/sign-instructor'
+      path: '/sign-instructor'
+      fullPath: '/sign-instructor'
+      preLoaderRoute: typeof AuthenticatedSignInstructorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/special-educator': {
+      id: '/_authenticated/special-educator'
+      path: '/special-educator'
+      fullPath: '/special-educator'
+      preLoaderRoute: typeof AuthenticatedSpecialEducatorRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/speech-specialist': {
+      id: '/_authenticated/speech-specialist'
+      path: '/speech-specialist'
+      fullPath: '/speech-specialist'
+      preLoaderRoute: typeof AuthenticatedSpeechSpecialistRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/student': {
@@ -614,6 +772,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/teacher'
       preLoaderRoute: typeof AuthenticatedTeacherRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/occupational-therapist/dashboard': {
+      id: '/_authenticated/occupational-therapist/dashboard'
+      path: '/dashboard'
+      fullPath: '/occupational-therapist/dashboard'
+      preLoaderRoute: typeof AuthenticatedOccupationalTherapistDashboardRouteImport
+      parentRoute: typeof AuthenticatedOccupationalTherapistRoute
     }
     '/_authenticated/parent/': {
       id: '/_authenticated/parent/'
@@ -671,6 +836,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedParentReportsRouteImport
       parentRoute: typeof AuthenticatedParentRoute
     }
+    '/_authenticated/sign-instructor/dashboard': {
+      id: '/_authenticated/sign-instructor/dashboard'
+      path: '/dashboard'
+      fullPath: '/sign-instructor/dashboard'
+      preLoaderRoute: typeof AuthenticatedSignInstructorDashboardRouteImport
+      parentRoute: typeof AuthenticatedSignInstructorRoute
+    }
+    '/_authenticated/special-educator/dashboard': {
+      id: '/_authenticated/special-educator/dashboard'
+      path: '/dashboard'
+      fullPath: '/special-educator/dashboard'
+      preLoaderRoute: typeof AuthenticatedSpecialEducatorDashboardRouteImport
+      parentRoute: typeof AuthenticatedSpecialEducatorRoute
+    }
+    '/_authenticated/speech-specialist/dashboard': {
+      id: '/_authenticated/speech-specialist/dashboard'
+      path: '/dashboard'
+      fullPath: '/speech-specialist/dashboard'
+      preLoaderRoute: typeof AuthenticatedSpeechSpecialistDashboardRouteImport
+      parentRoute: typeof AuthenticatedSpeechSpecialistRoute
+    }
     '/_authenticated/student/': {
       id: '/_authenticated/student/'
       path: '/'
@@ -706,6 +892,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedStudentAssessmentsRouteImport
       parentRoute: typeof AuthenticatedStudentRoute
     }
+    '/_authenticated/student/certificates': {
+      id: '/_authenticated/student/certificates'
+      path: '/certificates'
+      fullPath: '/student/certificates'
+      preLoaderRoute: typeof AuthenticatedStudentCertificatesRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
     '/_authenticated/student/dashboard': {
       id: '/_authenticated/student/dashboard'
       path: '/dashboard'
@@ -718,6 +911,13 @@ declare module '@tanstack/react-router' {
       path: '/english'
       fullPath: '/student/english'
       preLoaderRoute: typeof AuthenticatedStudentEnglishRouteImport
+      parentRoute: typeof AuthenticatedStudentRoute
+    }
+    '/_authenticated/student/journey': {
+      id: '/_authenticated/student/journey'
+      path: '/journey'
+      fullPath: '/student/journey'
+      preLoaderRoute: typeof AuthenticatedStudentJourneyRouteImport
       parentRoute: typeof AuthenticatedStudentRoute
     }
     '/_authenticated/student/materials': {
@@ -835,6 +1035,21 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AuthenticatedOccupationalTherapistRouteChildren {
+  AuthenticatedOccupationalTherapistDashboardRoute: typeof AuthenticatedOccupationalTherapistDashboardRoute
+}
+
+const AuthenticatedOccupationalTherapistRouteChildren: AuthenticatedOccupationalTherapistRouteChildren =
+  {
+    AuthenticatedOccupationalTherapistDashboardRoute:
+      AuthenticatedOccupationalTherapistDashboardRoute,
+  }
+
+const AuthenticatedOccupationalTherapistRouteWithChildren =
+  AuthenticatedOccupationalTherapistRoute._addFileChildren(
+    AuthenticatedOccupationalTherapistRouteChildren,
+  )
+
 interface AuthenticatedParentRouteChildren {
   AuthenticatedParentAiAssistantRoute: typeof AuthenticatedParentAiAssistantRoute
   AuthenticatedParentAssessmentsRoute: typeof AuthenticatedParentAssessmentsRoute
@@ -860,13 +1075,60 @@ const AuthenticatedParentRouteChildren: AuthenticatedParentRouteChildren = {
 const AuthenticatedParentRouteWithChildren =
   AuthenticatedParentRoute._addFileChildren(AuthenticatedParentRouteChildren)
 
+interface AuthenticatedSignInstructorRouteChildren {
+  AuthenticatedSignInstructorDashboardRoute: typeof AuthenticatedSignInstructorDashboardRoute
+}
+
+const AuthenticatedSignInstructorRouteChildren: AuthenticatedSignInstructorRouteChildren =
+  {
+    AuthenticatedSignInstructorDashboardRoute:
+      AuthenticatedSignInstructorDashboardRoute,
+  }
+
+const AuthenticatedSignInstructorRouteWithChildren =
+  AuthenticatedSignInstructorRoute._addFileChildren(
+    AuthenticatedSignInstructorRouteChildren,
+  )
+
+interface AuthenticatedSpecialEducatorRouteChildren {
+  AuthenticatedSpecialEducatorDashboardRoute: typeof AuthenticatedSpecialEducatorDashboardRoute
+}
+
+const AuthenticatedSpecialEducatorRouteChildren: AuthenticatedSpecialEducatorRouteChildren =
+  {
+    AuthenticatedSpecialEducatorDashboardRoute:
+      AuthenticatedSpecialEducatorDashboardRoute,
+  }
+
+const AuthenticatedSpecialEducatorRouteWithChildren =
+  AuthenticatedSpecialEducatorRoute._addFileChildren(
+    AuthenticatedSpecialEducatorRouteChildren,
+  )
+
+interface AuthenticatedSpeechSpecialistRouteChildren {
+  AuthenticatedSpeechSpecialistDashboardRoute: typeof AuthenticatedSpeechSpecialistDashboardRoute
+}
+
+const AuthenticatedSpeechSpecialistRouteChildren: AuthenticatedSpeechSpecialistRouteChildren =
+  {
+    AuthenticatedSpeechSpecialistDashboardRoute:
+      AuthenticatedSpeechSpecialistDashboardRoute,
+  }
+
+const AuthenticatedSpeechSpecialistRouteWithChildren =
+  AuthenticatedSpeechSpecialistRoute._addFileChildren(
+    AuthenticatedSpeechSpecialistRouteChildren,
+  )
+
 interface AuthenticatedStudentRouteChildren {
   AuthenticatedStudentAccessibilityRoute: typeof AuthenticatedStudentAccessibilityRoute
   AuthenticatedStudentAchievementsRoute: typeof AuthenticatedStudentAchievementsRoute
   AuthenticatedStudentAiTeacherRoute: typeof AuthenticatedStudentAiTeacherRoute
   AuthenticatedStudentAssessmentsRoute: typeof AuthenticatedStudentAssessmentsRoute
+  AuthenticatedStudentCertificatesRoute: typeof AuthenticatedStudentCertificatesRoute
   AuthenticatedStudentDashboardRoute: typeof AuthenticatedStudentDashboardRoute
   AuthenticatedStudentEnglishRoute: typeof AuthenticatedStudentEnglishRoute
+  AuthenticatedStudentJourneyRoute: typeof AuthenticatedStudentJourneyRoute
   AuthenticatedStudentMaterialsRoute: typeof AuthenticatedStudentMaterialsRoute
   AuthenticatedStudentModulesRoute: typeof AuthenticatedStudentModulesRoute
   AuthenticatedStudentOnboardingRoute: typeof AuthenticatedStudentOnboardingRoute
@@ -883,8 +1145,10 @@ const AuthenticatedStudentRouteChildren: AuthenticatedStudentRouteChildren = {
   AuthenticatedStudentAchievementsRoute: AuthenticatedStudentAchievementsRoute,
   AuthenticatedStudentAiTeacherRoute: AuthenticatedStudentAiTeacherRoute,
   AuthenticatedStudentAssessmentsRoute: AuthenticatedStudentAssessmentsRoute,
+  AuthenticatedStudentCertificatesRoute: AuthenticatedStudentCertificatesRoute,
   AuthenticatedStudentDashboardRoute: AuthenticatedStudentDashboardRoute,
   AuthenticatedStudentEnglishRoute: AuthenticatedStudentEnglishRoute,
+  AuthenticatedStudentJourneyRoute: AuthenticatedStudentJourneyRoute,
   AuthenticatedStudentMaterialsRoute: AuthenticatedStudentMaterialsRoute,
   AuthenticatedStudentModulesRoute: AuthenticatedStudentModulesRoute,
   AuthenticatedStudentOnboardingRoute: AuthenticatedStudentOnboardingRoute,
@@ -925,13 +1189,25 @@ const AuthenticatedTeacherRouteWithChildren =
   AuthenticatedTeacherRoute._addFileChildren(AuthenticatedTeacherRouteChildren)
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedOccupationalTherapistRoute: typeof AuthenticatedOccupationalTherapistRouteWithChildren
   AuthenticatedParentRoute: typeof AuthenticatedParentRouteWithChildren
+  AuthenticatedSignInstructorRoute: typeof AuthenticatedSignInstructorRouteWithChildren
+  AuthenticatedSpecialEducatorRoute: typeof AuthenticatedSpecialEducatorRouteWithChildren
+  AuthenticatedSpeechSpecialistRoute: typeof AuthenticatedSpeechSpecialistRouteWithChildren
   AuthenticatedStudentRoute: typeof AuthenticatedStudentRouteWithChildren
   AuthenticatedTeacherRoute: typeof AuthenticatedTeacherRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedOccupationalTherapistRoute:
+    AuthenticatedOccupationalTherapistRouteWithChildren,
   AuthenticatedParentRoute: AuthenticatedParentRouteWithChildren,
+  AuthenticatedSignInstructorRoute:
+    AuthenticatedSignInstructorRouteWithChildren,
+  AuthenticatedSpecialEducatorRoute:
+    AuthenticatedSpecialEducatorRouteWithChildren,
+  AuthenticatedSpeechSpecialistRoute:
+    AuthenticatedSpeechSpecialistRouteWithChildren,
   AuthenticatedStudentRoute: AuthenticatedStudentRouteWithChildren,
   AuthenticatedTeacherRoute: AuthenticatedTeacherRouteWithChildren,
 }

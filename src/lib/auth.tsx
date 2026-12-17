@@ -14,7 +14,34 @@ import { createAuthedSupabaseClient, supabase } from "@/integrations/supabase/cl
 import { ensureUserProfileServer } from "@/lib/profile.functions";
 import { usePrefs, type Prefs } from "@/lib/prefs";
 
-export type Role = "student" | "parent" | "teacher";
+export type Role =
+  | "student"
+  | "parent"
+  | "teacher"
+  | "special_educator"
+  | "speech_specialist"
+  | "sign_instructor"
+  | "occupational_therapist";
+
+export const ALL_ROLES: Role[] = [
+  "student",
+  "parent",
+  "teacher",
+  "special_educator",
+  "speech_specialist",
+  "sign_instructor",
+  "occupational_therapist",
+];
+
+export function isEducatorRole(role: Role | null | undefined): boolean {
+  return (
+    role === "teacher" ||
+    role === "special_educator" ||
+    role === "speech_specialist" ||
+    role === "sign_instructor" ||
+    role === "occupational_therapist"
+  );
+}
 
 export type Profile = { id: string; full_name: string; email: string };
 
@@ -133,8 +160,8 @@ type DbProfileRow = {
 };
 
 function normalizeRole(value: unknown): Role | null {
-  if (value === "student" || value === "parent" || value === "teacher") {
-    return value;
+  if (typeof value === "string" && (ALL_ROLES as string[]).includes(value)) {
+    return value as Role;
   }
   return null;
 }
@@ -667,7 +694,7 @@ async function syncUserProfileAndRole(
           console.warn("[Auth] Could not ensure parent_profiles row:", ppErr);
         }
       }
-    } else if (resolvedRole === "teacher") {
+    } else if (isEducatorRole(resolvedRole)) {
       const { data: tp } = await db
         .from("teacher_profiles")
         .select("user_id")
@@ -677,6 +704,7 @@ async function syncUserProfileAndRole(
         const { error: tpErr } = await db.from("teacher_profiles").insert({
           user_id: authUser.id,
           institution: (meta["institution"] as string) || "",
+          specialization: resolvedRole,
           teacher_code: randomCode(),
         });
         if (tpErr && tpErr.code !== "23505") {
@@ -699,13 +727,26 @@ async function syncUserProfileAndRole(
 }
 
 export function dashboardPathForRole(role: Role): string {
-  return `/${role}/dashboard`;
+  switch (role) {
+    case "parent":
+      return "/parent/dashboard";
+    case "teacher":
+      return "/teacher/dashboard";
+    case "special_educator":
+      return "/special-educator/dashboard";
+    case "speech_specialist":
+      return "/speech-specialist/dashboard";
+    case "sign_instructor":
+      return "/sign-instructor/dashboard";
+    case "occupational_therapist":
+      return "/occupational-therapist/dashboard";
+    default:
+      return "/student/dashboard";
+  }
 }
 
 export function homePathForRole(role: Role | null): string {
-  if (role === "parent") return "/parent/dashboard";
-  if (role === "teacher") return "/teacher/dashboard";
-  return "/student/dashboard";
+  return role ? dashboardPathForRole(role) : "/student/dashboard";
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -1148,5 +1189,33 @@ export const DEMO_USERS: Record<Role, DemoUser> = {
     email: "lakshmi@ableverse.demo",
     language: "en",
     institution: "Bright Stars Academy",
+  },
+  special_educator: {
+    role: "special_educator",
+    name: "Ms. Meera",
+    email: "meera@ableverse.demo",
+    language: "en",
+    institution: "Inclusive Support Center",
+  },
+  speech_specialist: {
+    role: "speech_specialist",
+    name: "Mr. Arun",
+    email: "arun@ableverse.demo",
+    language: "en",
+    institution: "Voice & Speech Studio",
+  },
+  sign_instructor: {
+    role: "sign_instructor",
+    name: "Ms. Ananya",
+    email: "ananya@ableverse.demo",
+    language: "en",
+    institution: "ISL Learning Hub",
+  },
+  occupational_therapist: {
+    role: "occupational_therapist",
+    name: "Dr. Rohan",
+    email: "rohan@ableverse.demo",
+    language: "en",
+    institution: "Motor Skills Studio",
   },
 };

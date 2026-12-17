@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { AuthShell, Field, inputClass } from "@/components/app/AuthShell";
-import { homePathForRole, useAuth, type Role } from "@/lib/auth";
+import { homePathForRole, isEducatorRole, useAuth, type Role } from "@/lib/auth";
 import { LANGS } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 import {
@@ -64,9 +64,41 @@ const roles: {
   },
   {
     id: "teacher",
-    label: "Teacher",
+    label: "General Teacher",
     emoji: "👩‍🏫",
-    description: "Tools for inclusive classrooms",
+    description: "Classes, lessons & assignments",
+    tone: "bg-grape/20 border-grape/40",
+    selectedTone: "bg-grape border-grape text-primary-foreground",
+  },
+  {
+    id: "special_educator",
+    label: "Special Educator",
+    emoji: "🧩",
+    description: "Individualized learning plans & goals",
+    tone: "bg-grape/20 border-grape/40",
+    selectedTone: "bg-grape border-grape text-primary-foreground",
+  },
+  {
+    id: "speech_specialist",
+    label: "Speech Specialist",
+    emoji: "🗣️",
+    description: "Communication & pronunciation support",
+    tone: "bg-grape/20 border-grape/40",
+    selectedTone: "bg-grape border-grape text-primary-foreground",
+  },
+  {
+    id: "sign_instructor",
+    label: "Sign Instructor",
+    emoji: "🤟",
+    description: "ISL & visual communication lessons",
+    tone: "bg-grape/20 border-grape/40",
+    selectedTone: "bg-grape border-grape text-primary-foreground",
+  },
+  {
+    id: "occupational_therapist",
+    label: "Occupational Therapist",
+    emoji: "🖐️",
+    description: "Fine motor & daily living activities",
     tone: "bg-grape/20 border-grape/40",
     selectedTone: "bg-grape border-grape text-primary-foreground",
   },
@@ -98,14 +130,14 @@ function SignupPage() {
     const next: ValidationErrors = {};
     const nameErr = validateName(
       fullName,
-      role === "parent" ? "parent name" : role === "teacher" ? "teacher name" : "full name",
+      role === "parent" ? "parent name" : isEducatorRole(role) ? "educator name" : "full name",
     );
     if (nameErr) next["fullName"] = nameErr;
     if (role === "student") {
       const ageErr = validateAge(age);
       if (ageErr) next["age"] = ageErr;
     }
-    if (role === "teacher") {
+    if (isEducatorRole(role)) {
       const instErr = validateInstitution(institution);
       if (instErr) next["institution"] = instErr;
     }
@@ -202,7 +234,7 @@ function SignupPage() {
         </>
       }
     >
-      <div className="mb-6 grid gap-3 sm:grid-cols-3">
+      <div className="mb-6 grid gap-3 grid-cols-2 sm:grid-cols-3">
         {roles.map((r) => {
           const selected = role === r.id;
           return (
@@ -232,7 +264,7 @@ function SignupPage() {
       </div>
 
       <form onSubmit={onSubmit} className="grid gap-5">
-        <Field label={role === "parent" ? "Parent Name" : role === "teacher" ? "Teacher Name" : "Full Name"}>
+        <Field label={role === "parent" ? "Parent Name" : isEducatorRole(role) ? "Educator / Specialist Name" : "Full Name"}>
           <input
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
@@ -289,7 +321,7 @@ function SignupPage() {
           </>
         ) : null}
 
-        {role === "teacher" ? (
+        {isEducatorRole(role) ? (
           <Field label="Institution">
             <input
               value={institution}

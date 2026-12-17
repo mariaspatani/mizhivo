@@ -215,6 +215,42 @@ export type Database = {
         }
         Relationships: []
       }
+      certificates: {
+        Row: {
+          certificate_code: string
+          description: string
+          id: string
+          issued_at: string
+          issuer_name: string
+          kind: string
+          learning_path: string
+          student_id: string
+          title: string
+        }
+        Insert: {
+          certificate_code: string
+          description?: string
+          id?: string
+          issued_at?: string
+          issuer_name?: string
+          kind?: string
+          learning_path?: string
+          student_id: string
+          title: string
+        }
+        Update: {
+          certificate_code?: string
+          description?: string
+          id?: string
+          issued_at?: string
+          issuer_name?: string
+          kind?: string
+          learning_path?: string
+          student_id?: string
+          title?: string
+        }
+        Relationships: []
+      }
       classes: {
         Row: {
           created_at: string
@@ -236,6 +272,69 @@ export type Database = {
           name?: string
           subject?: string
           teacher_id?: string
+        }
+        Relationships: []
+      }
+      collaboration_notes: {
+        Row: {
+          author_id: string
+          author_name: string
+          author_role: string
+          category: string
+          created_at: string
+          id: string
+          note: string
+          student_id: string
+          visible_to_parent: boolean
+        }
+        Insert: {
+          author_id: string
+          author_name?: string
+          author_role?: string
+          category?: string
+          created_at?: string
+          id?: string
+          note: string
+          student_id: string
+          visible_to_parent?: boolean
+        }
+        Update: {
+          author_id?: string
+          author_name?: string
+          author_role?: string
+          category?: string
+          created_at?: string
+          id?: string
+          note?: string
+          student_id?: string
+          visible_to_parent?: boolean
+        }
+        Relationships: []
+      }
+      educator_student_links: {
+        Row: {
+          created_at: string
+          educator_id: string
+          id: string
+          notes: string
+          staff_role: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          educator_id: string
+          id?: string
+          notes?: string
+          staff_role?: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          educator_id?: string
+          id?: string
+          notes?: string
+          staff_role?: string
+          student_id?: string
         }
         Relationships: []
       }
@@ -528,8 +627,10 @@ export type Database = {
         Row: {
           accessibility: Json
           age: number | null
+          completed_modules: string[]
           connection_code: string
           created_at: string
+          current_level: number
           interests: string[]
           last_active_date: string | null
           learning_preferences: string[]
@@ -540,12 +641,15 @@ export type Database = {
           streak_days: number
           support_needs: string[]
           user_id: string
+          xp: number
         }
         Insert: {
           accessibility?: Json
           age?: number | null
+          completed_modules?: string[]
           connection_code: string
           created_at?: string
+          current_level?: number
           interests?: string[]
           last_active_date?: string | null
           learning_preferences?: string[]
@@ -556,12 +660,15 @@ export type Database = {
           streak_days?: number
           support_needs?: string[]
           user_id: string
+          xp?: number
         }
         Update: {
           accessibility?: Json
           age?: number | null
+          completed_modules?: string[]
           connection_code?: string
           created_at?: string
+          current_level?: number
           interests?: string[]
           last_active_date?: string | null
           learning_preferences?: string[]
@@ -572,44 +679,63 @@ export type Database = {
           streak_days?: number
           support_needs?: string[]
           user_id?: string
+          xp?: number
         }
         Relationships: []
       }
       study_materials: {
         Row: {
+          age_group: string
           category: string
+          completion_criteria: string
           content: Json
           created_at: string
+          created_by: string | null
           description: string
           difficulty: string
           emoji: string
           id: string
+          illustration: string
+          language: string
+          learning_mode: string
           minutes: number
           slug: string
           title: string
           title_ml: string
         }
         Insert: {
+          age_group?: string
           category: string
+          completion_criteria?: string
           content?: Json
           created_at?: string
+          created_by?: string | null
           description: string
           difficulty?: string
           emoji?: string
           id?: string
+          illustration?: string
+          language?: string
+          learning_mode?: string
           minutes?: number
           slug: string
           title: string
           title_ml?: string
         }
         Update: {
+          age_group?: string
           category?: string
+          completion_criteria?: string
           content?: Json
           created_at?: string
+          created_by?: string | null
           description?: string
           difficulty?: string
           emoji?: string
           id?: string
+          illustration?: string
+          language?: string
+          learning_mode?: string
           minutes?: number
           slug?: string
           title?: string
@@ -621,18 +747,21 @@ export type Database = {
         Row: {
           created_at: string
           institution: string
+          specialization: string
           teacher_code: string
           user_id: string
         }
         Insert: {
           created_at?: string
           institution?: string
+          specialization?: string
           teacher_code: string
           user_id: string
         }
         Update: {
           created_at?: string
           institution?: string
+          specialization?: string
           teacher_code?: string
           user_id?: string
         }
@@ -684,10 +813,18 @@ export type Database = {
         Returns: boolean
       }
       is_parent_of: { Args: { _student_id: string }; Returns: boolean }
+      is_staff_for: { Args: { _student_id: string }; Returns: boolean }
       is_teacher_of: { Args: { _student_id: string }; Returns: boolean }
     }
     Enums: {
-      app_role: "student" | "parent" | "teacher"
+      app_role:
+        | "student"
+        | "parent"
+        | "teacher"
+        | "special_educator"
+        | "speech_specialist"
+        | "sign_instructor"
+        | "occupational_therapist"
     }
     CompositeTypes: {
       [_ in never]: never

@@ -11,6 +11,7 @@ import {
   type AuthErrorCode,
   type Role,
 } from "@/lib/auth";
+import { isValidRole } from "@/utils/auth";
 import { cn } from "@/lib/utils";
 import {
   validateEmail,
@@ -39,7 +40,11 @@ export const Route = createFileRoute("/login")({
 const roles: { id: Role; label: string; emoji: string; tone: string }[] = [
   { id: "student", label: "Student", emoji: "👧", tone: "bg-sky" },
   { id: "parent", label: "Parent", emoji: "👨‍👩‍👧", tone: "bg-mint" },
-  { id: "teacher", label: "Teacher", emoji: "👩‍🏫", tone: "bg-grape" },
+  { id: "teacher", label: "General Teacher", emoji: "👩‍🏫", tone: "bg-grape" },
+  { id: "special_educator", label: "Special Educator", emoji: "🧩", tone: "bg-grape" },
+  { id: "speech_specialist", label: "Speech Specialist", emoji: "🗣️", tone: "bg-grape" },
+  { id: "sign_instructor", label: "Sign Instructor", emoji: "🤟", tone: "bg-grape" },
+  { id: "occupational_therapist", label: "Occupational Therapist", emoji: "🖐️", tone: "bg-grape" },
 ];
 
 function LoginPage() {
@@ -77,7 +82,7 @@ function LoginPage() {
       if (emailParam && !email) {
         setEmail(emailParam);
       }
-      if (roleParam === "student" || roleParam === "parent" || roleParam === "teacher") {
+      if (isValidRole(roleParam)) {
         setRole(roleParam);
       }
       if (urlError) {

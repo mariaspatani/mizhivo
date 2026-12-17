@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
+import { Download } from "lucide-react";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
+import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
   computeSkillScores,
@@ -11,6 +13,11 @@ import {
   totalStudyMinutes,
   weakestSkills,
 } from "@/lib/data";
+import {
+  downloadCertificatePdf,
+  fetchStudentCertificates,
+  type CollabNote,
+} from "@/lib/ecosystem";
 import { acceptedChildren, fetchLinkedChildren } from "@/lib/family";
 
 export const Route = createFileRoute("/_authenticated/parent/reports")({
@@ -34,9 +41,16 @@ function ParentReports() {
     queryFn: async () =>
       Promise.all(
         linked.map(async (child) => {
-          const [practice, assessments] = await Promise.all([
+          const [practice, assessments, certificates, notesRes] = await Promise.all([
             fetchPracticeResults(child.student_id),
             fetchAssessmentResults(child.student_id),
+            fetchStudentCertificates(child.student_id),
+            supabase
+              .from("collaboration_notes")
+              .select("*")
+              .eq("student_id", child.student_id)
+              .eq("visible_to_parent", true)
+              .order("created_at", { ascending: false }),
           ]);
           const skills = computeSkillScores(practice, assessments);
           return {
@@ -49,6 +63,8 @@ function ParentReports() {
             best: strongestSkills(skills, 2),
             focus: weakestSkills(skills, 2),
             assessments: assessments.length,
+            certificates,
+            notes: ((notesRes.data ?? []) as CollabNote[]),
           };
         }),
       ),
@@ -88,6 +104,57 @@ function ParentReports() {
                 🌱 Suggested focus: {r.focus.length ? r.focus.map((b) => b.skill).join(", ") : "still gathering data"}
               </li>
             </ul>
+
+            {r.certificates.length > 0 ? (
+              <div className="mt-5">
+                <h3 className="font-display text-lg font-extrabold">🎓 Verified Certificates</h3>
+                <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                  {r.certificates.map((cert) => (
+                    <div key={cert.id} className="flex items-center justify-between gap-3 rounded-2xl bg-card p-3">
+                      <div>
+                        <p className="font-extrabold text-sm">{cert.title}</p>
+                        <p className="text-xs font-semibold text-muted-foreground">
+                          {cert.certificate_code} • {new Date(cert.issued_at).toLocaleDateString()}
+                        </p>
+                      </div>
+                      <PlayButton
+                        tone="mint"
+                        onClick={() =>
+                          downloadCertificatePdf({
+                            studentName: r.child.full_name,
+                            title: cert.title,
+                            learningPath: cert.learning_path,
+                            description: cert.description,
+                            certificateCode: cert.certificate_code,
+                            issuedAt: cert.issued_at,
+                            issuerName: cert.issuer_name,
+                          })
+                        }
+                      >
+                        <Download className="size-4" aria-hidden="true" /> PDF
+                      </PlayButton>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            {r.notes.length > 0 ? (
+              <div className="mt-5">
+                <h3 className="font-display text-lg font-extrabold">🤝 Educator &amp; Specialist Updates</h3>
+                <div className="mt-2 space-y-2">
+                  {r.notes.map((n) => (
+                    <div key={n.id} className="rounded-2xl bg-card p-3 text-sm">
+                      <p className="text-xs font-extrabold text-primary">
+                        {n.author_name} ({n.author_role.replace("_", " ")})
+                      </p>
+                      <p className="mt-1 font-semibold">{n.note}</p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
             <p className="mt-4 text-sm font-semibold text-muted-foreground">
               This report describes learning activity only. It is not a diagnosis or clinical assessment.
             </p>

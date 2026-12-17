@@ -2,10 +2,12 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerFn } from "@tanstack/react-start";
 import type { Database } from "@/integrations/supabase/types";
 
-type Role = "student" | "parent" | "teacher";
+import { ALL_ROLES, isEducatorRole, type Role } from "@/lib/auth";
 
 function normalizeRole(value: unknown): Role | null {
-  return value === "student" || value === "parent" || value === "teacher" ? value : null;
+  return typeof value === "string" && (ALL_ROLES as string[]).includes(value)
+    ? (value as Role)
+    : null;
 }
 
 function randomCode(len = 6): string {
@@ -171,7 +173,7 @@ export const ensureUserProfileServer = createServerFn({ method: "POST" })
       if (!existingPp) {
         await admin.from("parent_profiles").insert({ user_id: authUser.id });
       }
-    } else if (resolvedRole === "teacher") {
+    } else if (isEducatorRole(resolvedRole)) {
       const { data: existingTp } = await admin
         .from("teacher_profiles")
         .select("user_id")
@@ -181,6 +183,7 @@ export const ensureUserProfileServer = createServerFn({ method: "POST" })
         await admin.from("teacher_profiles").insert({
           user_id: authUser.id,
           institution: (meta["institution"] as string) || "",
+          specialization: resolvedRole,
           teacher_code: randomCode(),
         });
       }

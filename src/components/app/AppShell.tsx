@@ -25,7 +25,8 @@ import { cn } from "@/lib/utils";
 export type NavItem = { to: string; label: string; emoji: string };
 
 export const STUDENT_NAV: NavItem[] = [
-  { to: "/student", label: "Home", emoji: "🏠" },
+  { to: "/student/dashboard", label: "Home", emoji: "🏠" },
+  { to: "/student/journey", label: "Journey", emoji: "🗺️" },
   { to: "/student/modules", label: "My Modules", emoji: "🌟" },
   { to: "/student/materials", label: "Study", emoji: "📚" },
   { to: "/student/practice", label: "Practice", emoji: "🎮" },
@@ -34,24 +35,41 @@ export const STUDENT_NAV: NavItem[] = [
   { to: "/student/assessments", label: "Quizzes", emoji: "📝" },
   { to: "/student/progress", label: "Progress", emoji: "📊" },
   { to: "/student/achievements", label: "Rewards", emoji: "🏆" },
+  { to: "/student/certificates", label: "Certificates", emoji: "🎓" },
   { to: "/student/accessibility", label: "Comfort", emoji: "♿" },
 ];
 
 export const PARENT_NAV: NavItem[] = [
-  { to: "/parent", label: "Dashboard", emoji: "🏠" },
+  { to: "/parent/dashboard", label: "Dashboard", emoji: "🏠" },
   { to: "/parent/children", label: "Children", emoji: "🔗" },
   { to: "/parent/reports", label: "Reports", emoji: "📄" },
   { to: "/parent/ai-assistant", label: "Lumi Assistant", emoji: "🌈" },
-  { to: "/parent/progress", label: "Settings", emoji: "⚙️" },
+  { to: "/parent/progress", label: "Progress", emoji: "📊" },
 ];
 
 export const TEACHER_NAV: NavItem[] = [
-  { to: "/teacher", label: "Dashboard", emoji: "🏠" },
+  { to: "/teacher/dashboard", label: "Dashboard", emoji: "🏠" },
+  { to: "/teacher/classes", label: "Classes", emoji: "🏫" },
   { to: "/teacher/students", label: "Students", emoji: "🧒" },
   { to: "/teacher/assignments", label: "Assignments", emoji: "📋" },
   { to: "/teacher/progress", label: "Reports", emoji: "📊" },
-  { to: "/teacher/messages", label: "Messages", emoji: "💬" },
-  { to: "/teacher/classes", label: "Settings", emoji: "⚙️" },
+  { to: "/teacher/messages", label: "Collaborate", emoji: "💬" },
+];
+
+export const SPECIAL_EDUCATOR_NAV: NavItem[] = [
+  { to: "/special-educator/dashboard", label: "Portal", emoji: "🧩" },
+];
+
+export const SPEECH_SPECIALIST_NAV: NavItem[] = [
+  { to: "/speech-specialist/dashboard", label: "Speech Hub", emoji: "🗣️" },
+];
+
+export const SIGN_INSTRUCTOR_NAV: NavItem[] = [
+  { to: "/sign-instructor/dashboard", label: "ISL Studio", emoji: "🤟" },
+];
+
+export const OT_NAV: NavItem[] = [
+  { to: "/occupational-therapist/dashboard", label: "OT Hub", emoji: "🖐️" },
 ];
 
 function UserAvatar() {
@@ -68,6 +86,10 @@ function UserAvatar() {
     student: "bg-gradient-to-br from-sky to-coral text-primary-foreground",
     parent: "bg-gradient-to-br from-mint to-sky text-mint-foreground",
     teacher: "bg-gradient-to-br from-grape to-sun text-primary-foreground",
+    special_educator: "bg-gradient-to-br from-grape to-sky text-primary-foreground",
+    speech_specialist: "bg-gradient-to-br from-grape to-coral text-primary-foreground",
+    sign_instructor: "bg-gradient-to-br from-grape to-mint text-primary-foreground",
+    occupational_therapist: "bg-gradient-to-br from-sun to-grape text-primary-foreground",
   };
 
   async function handleSwitchRole(newRole: Role) {
