@@ -3,9 +3,9 @@ import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
 import { toast } from "sonner";
 import {
-  Accessibility,
   Menu,
   Mic,
+  Settings,
   Sparkles,
   X,
 } from "lucide-react";
@@ -98,10 +98,11 @@ export function Nav() {
             type="button"
             onClick={() => setPanel((v) => !v)}
             aria-expanded={panel}
-            aria-label="Accessibility settings"
+            aria-label="Appearance & Accessibility Settings"
+            title="Appearance & Accessibility Settings"
             className="grid size-11 place-items-center rounded-full bg-grape text-primary-foreground transition-transform hover:scale-105"
           >
-            <Accessibility className="size-5" aria-hidden="true" />
+            <Settings className="size-5" aria-hidden="true" />
           </button>
           <PlayButton tone="sun" className="hidden min-h-11 px-6 text-sm sm:inline-flex" onClick={() => void navigate({ to: "/login" })}>
             Start Learning

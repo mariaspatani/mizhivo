@@ -9,7 +9,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import {
-  Accessibility,
   LogOut,
   Menu,
   Sparkles,
@@ -262,11 +261,11 @@ export function AppShell({
               type="button"
               onClick={() => setComfortOpen((v) => !v)}
               aria-expanded={comfortOpen}
-              aria-label="Appearance and accessibility settings"
-              title="Appearance & Accessibility"
+              aria-label="Appearance & Accessibility Settings"
+              title="Appearance & Accessibility Settings"
               className="grid size-10 place-items-center rounded-full bg-grape text-primary-foreground transition-transform hover:scale-105"
             >
-              <Accessibility className="size-5" aria-hidden="true" />
+              <Settings className="size-5" aria-hidden="true" />
             </button>
             <button
               type="button"
