@@ -22,7 +22,7 @@ export function AuthShell({
           <span className="grid size-11 place-items-center rounded-2xl bg-[image:var(--gradient-cool)] text-primary-foreground">
             <Sparkles className="size-6" aria-hidden="true" />
           </span>
-          <span className="text-gradient">AbleVerse</span>
+          <span className="text-gradient">Mizhivo</span>
         </Link>
         <div className="glass mt-8 rounded-[2rem] p-7 sm:p-9">
           <h1 className="font-display text-3xl font-extrabold text-foreground">{title}</h1>

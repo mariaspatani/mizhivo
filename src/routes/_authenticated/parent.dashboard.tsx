@@ -130,7 +130,7 @@ function ParentDashboard() {
         void notify(
           data.student_id,
           "Family connected 💛",
-          `${firstName} connected with you on AbleVerse!`,
+          `${firstName} connected with you on Mizhivo!`,
           "connection",
         );
         window.setTimeout(() => {
@@ -177,7 +177,7 @@ function ParentDashboard() {
               A gentle, honest view of your child&apos;s learning journey. Every small step matters.
             </p>
             <p className="mt-4 rounded-2xl bg-card/60 px-4 py-3 text-sm font-bold text-muted-foreground">
-              💡 <span className="text-foreground">Heads up:</span> AbleVerse never diagnoses. For medical or therapy questions, please speak with a qualified professional.
+              💡 <span className="text-foreground">Heads up:</span> Mizhivo never diagnoses. For medical or therapy questions, please speak with a qualified professional.
             </p>
           </div>
           <div className="grid grid-cols-2 gap-3">
@@ -377,7 +377,7 @@ function ParentDashboard() {
             <PageHeader
               emoji="💛"
               title="Your little learners"
-              subtitle="Here's what's happening in their AbleVerse world today."
+              subtitle="Here's what's happening in their Mizhivo world today."
             />
 
             {linkedChildren.map((child, idx) => (

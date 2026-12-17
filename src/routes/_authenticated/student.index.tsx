@@ -69,7 +69,7 @@ const studentCards: {
     to: "/student/accessibility",
     emoji: "⚙️",
     title: "Accessibility",
-    subtitle: "Make AbleVerse feel just right for you",
+    subtitle: "Make Mizhivo feel just right for you",
     tone: "bg-grape/10",
     hoverTone: "hover:bg-grape/20",
   },

@@ -136,7 +136,7 @@ const DOWN_SYNDROME_ITEMS = [
 type Msg = { role: "user" | "assistant"; content: string };
 
 const LUMI_FALLBACK_REPLIES = [
-  "That's wonderful! 🌟 You are doing a great job exploring AbleVerse today!",
+  "That's wonderful! 🌟 You are doing a great job exploring Mizhivo today!",
   "Let's learn together! 💛 Take your time — every small step is a win!",
   "Amazing curiosity! 🌈 Create a free account anytime so I can save your stars.",
 ];
@@ -351,7 +351,7 @@ function GuestDashboard() {
           <div className="flex flex-col items-center gap-2 text-center">
             <img src="/lumi.png" alt="Lumi waving hello" className="size-20 drop-shadow-xl" />
             <h1 className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
-              Welcome to AbleVerse! 🌈
+              Welcome to Mizhivo! 🌈
             </h1>
             <p className="max-w-2xl text-sm sm:text-base font-semibold text-muted-foreground">
               Explore how every child can learn in their own way. Click any learning mode below to switch immediately.

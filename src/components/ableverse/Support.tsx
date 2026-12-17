@@ -19,7 +19,7 @@ export function Support() {
         <SectionHeading
           eyebrow="Who We Support"
           title="Built with love for every kind of learner"
-          subtitle="AbleVerse adapts to each child instead of asking the child to adapt."
+          subtitle="Mizhivo adapts to each child instead of asking the child to adapt."
         />
         <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {groups.map((group, i) => (

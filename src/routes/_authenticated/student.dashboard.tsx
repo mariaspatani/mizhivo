@@ -100,7 +100,7 @@ const studentCards: {
     to: "/student/accessibility",
     emoji: "♿",
     title: "Accessibility",
-    subtitle: "Make AbleVerse feel just right for you",
+    subtitle: "Make Mizhivo feel just right for you",
     tone: "bg-grape/10",
     hoverTone: "hover:bg-grape/20",
     tags: ["dyslexia", "vision", "physical"],
@@ -215,7 +215,7 @@ function StudentDashboard() {
         <Panel className="bg-sun/20">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
-              <h2 className="font-display text-xl font-extrabold">Let&apos;s personalise AbleVerse for you! 🌈</h2>
+              <h2 className="font-display text-xl font-extrabold">Let&apos;s personalise Mizhivo for you! 🌈</h2>
               <p className="mt-1 text-sm font-bold text-muted-foreground">
                 Tell Lumi your interests, preferred language, and comfort settings in 5 quick steps.
               </p>

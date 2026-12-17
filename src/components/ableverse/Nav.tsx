@@ -6,16 +6,12 @@ import {
   Accessibility,
   Menu,
   Mic,
-  Moon,
   Sparkles,
-  Sun,
-  Type,
   X,
-  Contrast,
-  BookA,
 } from "lucide-react";
 import { PlayButton } from "./PlayButton";
-import { usePrefs, type Prefs } from "@/lib/prefs";
+import { AppearanceAndAccessibility } from "@/components/app/AppearanceAndAccessibility";
+import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
 
 const links = [
@@ -27,17 +23,8 @@ const links = [
   { label: "FAQ", href: "#faq" },
 ];
 
-type Toggle = { id: keyof Pick<Prefs, "dark" | "contrast" | "dyslexia">; label: string; icon: typeof Sun };
-
-const toggles: Toggle[] = [
-  { id: "dark", label: "Dark mode", icon: Moon },
-  { id: "contrast", label: "High contrast", icon: Contrast },
-  { id: "dyslexia", label: "OpenDyslexic font", icon: BookA },
-];
-
 export function Nav() {
   const navigate = useNavigate();
-  const { prefs, toggle, setPref } = usePrefs();
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState(false);
   const [listening, setListening] = useState(false);
@@ -79,7 +66,7 @@ export function Nav() {
           <span className="grid size-11 place-items-center rounded-2xl bg-[image:var(--gradient-cool)] text-primary-foreground">
             <Sparkles className="size-6" aria-hidden="true" />
           </span>
-          <span className="text-gradient">AbleVerse</span>
+          <span className="text-gradient">{BRAND.name}</span>
         </a>
 
         <ul className="ml-auto hidden items-center gap-1 lg:flex">
@@ -161,50 +148,25 @@ export function Nav() {
             initial={{ opacity: 0, y: -12 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -12 }}
-            className="glass mx-auto mt-3 max-w-6xl rounded-[2rem] p-5"
+            className="glass mx-auto mt-3 max-h-[75vh] max-w-4xl overflow-y-auto rounded-[2rem] p-5"
           >
-            <h2 className="font-display text-lg font-extrabold">Comfort settings</h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Make AbleVerse feel just right for you.
-            </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {toggles.map((t) => {
-                const on = Boolean(prefs[t.id]);
-                const Icon = t.id === "dark" && on ? Sun : t.icon;
-                return (
-                  <button
-                    key={t.id}
-                    type="button"
-                    onClick={() => toggle(t.id)}
-                    aria-pressed={on}
-                    className={cn(
-                      "inline-flex min-h-12 items-center gap-2 rounded-full border-2 px-5 text-sm font-bold transition-colors",
-                      on
-                        ? "border-transparent bg-sky text-primary-foreground"
-                        : "border-border bg-card text-foreground hover:bg-accent",
-                    )}
-                  >
-                    <Icon className="size-4" aria-hidden="true" />
-                    {t.label}
-                  </button>
-                );
-              })}
-              <div className="inline-flex min-h-12 items-center gap-3 rounded-full border-2 border-border bg-card px-5">
-                <Type className="size-4" aria-hidden="true" />
-                <span className="text-sm font-bold">Text size</span>
-                <input
-                  type="range"
-                  min={90}
-                  max={135}
-                  step={5}
-                  value={prefs.textScale}
-                  onChange={(e) => setPref("textScale", Number(e.target.value))}
-                  aria-label="Adjust text size"
-                  className="w-28 accent-[var(--sky)]"
-                />
-                <span className="text-sm font-bold text-muted-foreground">{prefs.textScale}%</span>
+            <div className="mb-4 flex items-center justify-between gap-2">
+              <div>
+                <h2 className="font-display text-lg font-extrabold">Appearance &amp; Comfort Settings</h2>
+                <p className="text-xs font-semibold text-muted-foreground">
+                  Make {BRAND.name} feel just right for you.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => setPanel(false)}
+                aria-label="Close comfort settings"
+                className="grid size-9 place-items-center rounded-full bg-accent text-accent-foreground"
+              >
+                <X className="size-4" />
+              </button>
             </div>
+            <AppearanceAndAccessibility compact />
           </motion.section>
         ) : null}
       </AnimatePresence>

@@ -1,7 +1,7 @@
 {
-  "name": "AbleVerse",
-  "short_name": "AbleVerse",
-  "description": "An AI-powered inclusive learning companion for children with diverse abilities.",
+  "name": "Mizhivo",
+  "short_name": "Mizhivo",
+  "description": "Every Mind Has Its Own Way to Shine — an inclusive learning platform with Lumi by Mizhivo.",
   "start_url": "/",
   "display": "standalone",
   "orientation": "portrait-primary",

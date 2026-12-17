@@ -79,7 +79,7 @@ export function QRCodeScanner({ onDetected, className }: Props) {
               toast.success("QR detected! 🎉", { description: parsed });
               onDetected(parsed);
             } else {
-              toast.error("That QR doesn't look like an AbleVerse family code.");
+              toast.error("That QR doesn't look like an Mizhivo family code.");
               detectedRef.current = false;
             }
           }

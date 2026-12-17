@@ -22,14 +22,14 @@ import {
 export const Route = createFileRoute("/login")({
   head: () => ({
     meta: [
-      { title: "Log in — AbleVerse Inclusive Learning" },
+      { title: "Log in — Mizhivo Inclusive Learning" },
       {
         name: "description",
         content:
-          "Log in to AbleVerse to continue learning with Lumi, your caring learning guide, or to open the parent and teacher dashboards.",
+          "Log in to Mizhivo to continue learning with Lumi, your caring learning guide, or to open the parent and teacher dashboards.",
       },
-      { property: "og:title", content: "Log in — AbleVerse" },
-      { property: "og:description", content: "Continue your AbleVerse learning adventure." },
+      { property: "og:title", content: "Log in — Mizhivo" },
+      { property: "og:description", content: "Continue your Mizhivo learning adventure." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
@@ -177,7 +177,7 @@ function LoginPage() {
   return (
     <AuthShell
       title="Welcome back 👋"
-      subtitle="Log in to continue your AbleVerse adventure."
+      subtitle="Log in to continue your Mizhivo adventure."
       footer={
         <>
           Don&apos;t have an account?{" "}
@@ -294,11 +294,11 @@ function LoginPage() {
         className="w-full"
         onClick={() => void navigate({ to: "/guest/dashboard" })}
       >
-        🌈 Explore AbleVerse as Guest
+        🌈 Explore Mizhivo as Guest
       </PlayButton>
 
       <p className="mt-4 rounded-2xl bg-sun/15 px-4 py-3 text-center text-sm font-bold text-foreground">
-        You&apos;re exploring AbleVerse as a Guest. Create an account anytime to save your learning journey.
+        You&apos;re exploring Mizhivo as a Guest. Create an account anytime to save your learning journey.
       </p>
     </AuthShell>
   );

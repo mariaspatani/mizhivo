@@ -51,7 +51,7 @@ export function Footer() {
               <span className="grid size-12 place-items-center rounded-2xl bg-[image:var(--gradient-cool)] text-primary-foreground">
                 <Sparkles className="size-6" aria-hidden="true" />
               </span>
-              <span className="text-gradient">AbleVerse</span>
+              <span className="text-gradient">Mizhivo</span>
             </a>
             <nav aria-label="Footer">
               <ul className="flex flex-wrap gap-2">
@@ -69,10 +69,10 @@ export function Footer() {
             </nav>
           </div>
           <p className="mt-10 text-center font-display text-xl font-extrabold sm:text-2xl">
-            Made with 💜 by AbleVerse and Lumi — celebrating every child&apos;s unique abilities.
+            Made with 💜 by Mizhivo and Lumi — Every Mind Has Its Own Way to Shine.
           </p>
           <p className="mt-3 text-center text-sm text-muted-foreground">
-            🌈 🌳 ☁️ AbleVerse — an inclusive learning world for all.
+            🌈 🌳 ☁️ Mizhivo — an inclusive learning platform for all.
           </p>
         </div>
       </div>

@@ -169,7 +169,7 @@ export async function issueVerifiedCertificate(input: {
       title: input.title,
       learning_path: input.learningPath,
       description: input.description,
-      issuer_name: "AbleVerse Inclusive Learning Academy",
+      issuer_name: "Mizhivo Inclusive Learning Academy",
     })
     .select("*")
     .single();

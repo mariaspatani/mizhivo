@@ -87,7 +87,7 @@ export function MessagesPanel() {
       <Panel>
         <h2 className="font-display text-xl font-extrabold">Send a message</h2>
         <p className="mt-1 text-sm font-semibold text-muted-foreground">
-          Paste the recipient&apos;s AbleVerse user ID. {partnerIds.length ? `Recent: ${partnerIds.join(", ")}` : ""}
+          Paste the recipient&apos;s Mizhivo user ID. {partnerIds.length ? `Recent: ${partnerIds.join(", ")}` : ""}
         </p>
         <form
           className="mt-4 grid gap-3"

@@ -1,6 +1,7 @@
 import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { useNavigate } from "@tanstack/react-router";
 import { Rocket } from "lucide-react";
+import { BRAND } from "@/lib/brand";
 import { PlayButton } from "./PlayButton";
 
 const badges = [
@@ -28,12 +29,11 @@ export function Hero() {
             <span aria-hidden="true">🌈</span> A magical world built for every ability
           </span>
           <h1 className="mt-6 font-display text-5xl leading-[1.05] font-extrabold text-foreground sm:text-6xl xl:text-7xl">
-            Every Ability Matters.
-            <span className="text-gradient block">Every Child Shines.</span>
+            Every Mind Has Its Own
+            <span className="text-gradient block">Way to Shine.</span>
           </h1>
           <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground sm:text-xl">
-            An AI-powered inclusive learning platform where children, parents, teachers and
-            therapists learn, grow and celebrate together.
+            {BRAND.name} is an inclusive learning platform with {BRAND.companionTitle} — where children, parents, teachers and specialists learn, grow and celebrate together.
           </p>
           <div className="mt-9 flex flex-wrap gap-4">
             <PlayButton tone="sky" size="lg" onClick={() => void navigate({ to: "/login" })}>

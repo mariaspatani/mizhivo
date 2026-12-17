@@ -73,7 +73,7 @@ function ParentChildren() {
         await notify(
           match.student_id,
           "Family connected 💛",
-          `${profile?.full_name ?? "A parent"} connected with you on AbleVerse!`,
+          `${profile?.full_name ?? "A parent"} connected with you on Mizhivo!`,
           "connection",
         );
       }

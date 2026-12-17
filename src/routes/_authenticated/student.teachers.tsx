@@ -362,7 +362,7 @@ function StudentTeachersPage() {
                   <div>
                     <div className="flex items-center justify-between gap-2">
                       <h3 className="font-display text-lg font-extrabold">
-                        👩‍🏫 {t.display_name || "AbleVerse Educator"}
+                        👩‍🏫 {t.display_name || "Mizhivo Educator"}
                       </h3>
                       {req ? (
                         <Badge className="bg-sky/20 text-foreground border-0 font-extrabold">

@@ -33,7 +33,7 @@ const CERTIFICATE_RULES: CertRule[] = [
     kind: "zone_completion",
     title: "Learning Zone Explorer Certificate",
     learningPath: "Inclusive Learning Zones",
-    description: "Completed at least 1 interactive practice activity on AbleVerse.",
+    description: "Completed at least 1 interactive practice activity on Mizhivo.",
     requirementLabel: "Complete 1+ practice activity",
     check: (s) => s.practiceCount >= 1,
   },
@@ -47,7 +47,7 @@ const CERTIFICATE_RULES: CertRule[] = [
   },
   {
     kind: "course_completion",
-    title: "AbleVerse Course Completion Certificate",
+    title: "Mizhivo Course Completion Certificate",
     learningPath: "Full Inclusive Learning Journey",
     description: "Completed 5+ practice activities and 1+ assessment quiz.",
     requirementLabel: "Complete 5+ activities & 1+ quiz",
@@ -60,7 +60,7 @@ function StudentCertificatesPage() {
   const qc = useQueryClient();
   const studentId = student?.user_id ?? "";
   const isDemo = studentId.startsWith("demo-");
-  const studentName = profile?.full_name || "AbleVerse Learner";
+  const studentName = profile?.full_name || "Mizhivo Learner";
 
   const [claiming, setClaiming] = useState<string | null>(null);
   const [previewCert, setPreviewCert] = useState<CertificateRecord | null>(null);
@@ -99,7 +99,7 @@ function StudentCertificatesPage() {
         title: rule.title,
         learning_path: rule.learningPath,
         description: rule.description,
-        issuer_name: "AbleVerse Inclusive Learning Academy (DEMO)",
+        issuer_name: "Mizhivo Inclusive Learning Academy (DEMO)",
         issued_at: new Date().toISOString(),
       };
       setPreviewCert(demoCert);
@@ -133,7 +133,7 @@ function StudentCertificatesPage() {
       <PageHeader
         emoji="🎓"
         title="My Certificates"
-        subtitle="Earn verified AbleVerse certificates as you complete real learning milestones"
+        subtitle="Earn verified Mizhivo certificates as you complete real learning milestones"
       />
 
       <div className="grid gap-4 md:grid-cols-3">
@@ -207,7 +207,7 @@ function StudentCertificatesPage() {
       {previewCert ? (
         <Panel className="border-4 border-sky/50 bg-card p-8 text-center">
           <p className="text-xs font-extrabold uppercase tracking-widest text-grape">
-            AbleVerse Inclusive Learning
+            Mizhivo Inclusive Learning
           </p>
           <h2 className="mt-2 font-display text-3xl font-extrabold text-foreground">
             {previewCert.title}

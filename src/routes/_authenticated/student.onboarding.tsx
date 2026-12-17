@@ -183,7 +183,7 @@ function OnboardingPage() {
     }
 
     if (student?.user_id?.startsWith("demo-")) {
-      toast.success("Demo profile updated! Enjoy exploring AbleVerse 🎉");
+      toast.success("Demo profile updated! Enjoy exploring Mizhivo 🎉");
       await navigate({ to: "/guest/dashboard" });
       return;
     }
@@ -365,7 +365,7 @@ function OnboardingPage() {
             <div className="flex items-center gap-3">
               <img src="/lumi.png" alt="Lumi waving" className="size-14 drop-shadow" />
               <div>
-                <h2 className="font-display text-2xl font-extrabold">Hello! Welcome to AbleVerse 🌈</h2>
+                <h2 className="font-display text-2xl font-extrabold">Hello! Welcome to Mizhivo 🌈</h2>
                 <p className="text-sm font-semibold text-muted-foreground">Let's set up your learning space!</p>
               </div>
             </div>

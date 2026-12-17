@@ -79,7 +79,7 @@ export function FamilyQRCard({ family, profile, student, className }: Props) {
         return;
       }
       const link = document.createElement("a");
-      link.download = `${firstName}-AbleVerse-Family-QR.png`;
+      link.download = `${firstName}-Mizhivo-Family-QR.png`;
       link.href = canvasRef.current.toDataURL("image/png");
       document.body.appendChild(link);
       link.click();
@@ -93,8 +93,8 @@ export function FamilyQRCard({ family, profile, student, className }: Props) {
   async function shareQR() {
     try {
       const shareData: ShareData = {
-        title: `${firstName}'s AbleVerse Family Code`,
-        text: `Connect with ${firstName} on AbleVerse using Family Code: ${family.family_code}`,
+        title: `${firstName}'s Mizhivo Family Code`,
+        text: `Connect with ${firstName} on Mizhivo using Family Code: ${family.family_code}`,
       };
       if (navigator.share) {
         await navigator.share(shareData);
@@ -136,7 +136,7 @@ export function FamilyQRCard({ family, profile, student, className }: Props) {
             </div>
             <div>
               <p className="font-display text-sm font-extrabold uppercase tracking-wider text-muted-foreground">
-                AbleVerse Family Identity
+                Mizhivo Family Identity
               </p>
               <h3 className="mt-1 font-display text-3xl font-extrabold leading-tight text-grape">
                 {firstName}

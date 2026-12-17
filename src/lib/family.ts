@@ -31,7 +31,7 @@ export type ChildDetails = {
   preferred_language: string;
 };
 
-/** Generate an AbleVerse family code: ABL-XXXXXX (6 chars after prefix) */
+/** Generate an Mizhivo family code: ABL-XXXXXX (6 chars after prefix) */
 export function generateFamilyCode(): string {
   const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
   let out = "";

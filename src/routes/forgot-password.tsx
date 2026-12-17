@@ -7,13 +7,13 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
-      { title: "Reset your password — AbleVerse" },
+      { title: "Reset your password — Mizhivo" },
       {
         name: "description",
-        content: "Send yourself a reset link and get back into your AbleVerse account.",
+        content: "Send yourself a reset link and get back into your Mizhivo account.",
       },
-      { property: "og:title", content: "Reset your password — AbleVerse" },
-      { property: "og:description", content: "Send yourself an AbleVerse password reset link." },
+      { property: "og:title", content: "Reset your password — Mizhivo" },
+      { property: "og:description", content: "Send yourself an Mizhivo password reset link." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],

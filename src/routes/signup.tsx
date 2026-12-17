@@ -20,16 +20,16 @@ import {
 export const Route = createFileRoute("/signup")({
   head: () => ({
     meta: [
-      { title: "Create your AbleVerse account — Student, Parent or Teacher" },
+      { title: "Create your Mizhivo account — Student, Parent or Teacher" },
       {
         name: "description",
         content:
-          "Join AbleVerse as a student, parent or teacher and start inclusive AI-powered learning in Malayalam or English.",
+          "Join Mizhivo as a student, parent or teacher and start inclusive AI-powered learning in Malayalam or English.",
       },
-      { property: "og:title", content: "Create your AbleVerse account" },
+      { property: "og:title", content: "Create your Mizhivo account" },
       {
         property: "og:description",
-        content: "Sign up as a student, parent or teacher on AbleVerse.",
+        content: "Sign up as a student, parent or teacher on Mizhivo.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -223,7 +223,7 @@ function SignupPage() {
 
   return (
     <AuthShell
-      title="Join AbleVerse ✨"
+      title="Join Mizhivo ✨"
       subtitle="Choose who you are and we'll set everything up."
       footer={
         <>

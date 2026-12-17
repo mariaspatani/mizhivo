@@ -20,7 +20,7 @@ export function LumiTeacher() {
               <div className="relative mx-auto w-64 sm:w-80">
                 <motion.img
                   src="/lumi.png"
-                  alt="Lumi, the friendly AbleVerse learning guide, waving hello"
+                  alt="Lumi by Mizhivo, the friendly learning guide, waving hello"
                   width={1024}
                   height={1024}
                   loading="lazy"
@@ -42,7 +42,7 @@ export function LumiTeacher() {
 
               <div>
                 <span className="glass inline-flex items-center gap-2 rounded-full px-5 py-2 text-sm font-bold text-primary">
-                  <span aria-hidden="true">🌈</span> Meet Lumi
+                  <span aria-hidden="true">🌈</span> Meet Lumi by Mizhivo
                 </span>
                 <motion.div
                   initial={{ opacity: 0, scale: 0.9 }}

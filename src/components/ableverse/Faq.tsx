@@ -9,7 +9,7 @@ import { Reveal, SectionHeading } from "./motion";
 const faqs = [
   {
     emoji: "🎈",
-    q: "What ages is AbleVerse made for?",
+    q: "What ages is Mizhivo made for?",
     a: "Children from about 3 to 14. Activities adapt to developmental level rather than age, so every child starts exactly where they are.",
   },
   {

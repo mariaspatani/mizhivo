@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import {
+  Accessibility,
   LogOut,
   Menu,
   Sparkles,
@@ -19,7 +20,9 @@ import {
 } from "lucide-react";
 import { useEffect, useState, type ReactNode } from "react";
 import { Ambience } from "@/components/ableverse/Ambience";
+import { AppearanceAndAccessibility } from "@/components/app/AppearanceAndAccessibility";
 import { homePathForRole, useAuth, type Role } from "@/lib/auth";
+import { BRAND } from "@/lib/brand";
 import { usePrefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
@@ -217,6 +220,7 @@ export function AppShell({
   const { profile, role: actualRole, loading, signOut, switchRole } = useAuth();
   const { prefs, setPref } = usePrefs();
   const [open, setOpen] = useState(false);
+  const [comfortOpen, setComfortOpen] = useState(false);
   const isMl = prefs.uiLanguage === "ml";
 
   useEffect(() => {
@@ -245,7 +249,7 @@ export function AppShell({
             <span className="grid size-10 place-items-center rounded-2xl bg-[image:var(--gradient-cool)] text-primary-foreground">
               <Sparkles className="size-5" aria-hidden="true" />
             </span>
-            <span className="text-gradient hidden sm:inline">AbleVerse</span>
+            <span className="text-gradient hidden sm:inline">{BRAND.name}</span>
           </Link>
           {role === "teacher" ? (
             <Badge variant="outline" className="ml-2 hidden border-grape/40 bg-grape/10 font-bold text-grape sm:inline-flex">
@@ -254,6 +258,16 @@ export function AppShell({
             </Badge>
           ) : null}
           <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setComfortOpen((v) => !v)}
+              aria-expanded={comfortOpen}
+              aria-label="Appearance and accessibility settings"
+              title="Appearance & Accessibility"
+              className="grid size-10 place-items-center rounded-full bg-grape text-primary-foreground transition-transform hover:scale-105"
+            >
+              <Accessibility className="size-5" aria-hidden="true" />
+            </button>
             <button
               type="button"
               onClick={() => setPref("uiLanguage", isMl ? "en" : "ml")}
@@ -285,6 +299,24 @@ export function AppShell({
             </button>
           </div>
         </div>
+        {comfortOpen ? (
+          <div className="glass mx-auto mt-3 max-h-[75vh] max-w-4xl overflow-y-auto rounded-[2rem] p-5">
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h2 className="font-display text-base font-extrabold">
+                Appearance &amp; Accessibility
+              </h2>
+              <button
+                type="button"
+                onClick={() => setComfortOpen(false)}
+                aria-label="Close appearance and accessibility"
+                className="grid size-8 place-items-center rounded-full bg-accent text-accent-foreground"
+              >
+                <X className="size-4" />
+              </button>
+            </div>
+            <AppearanceAndAccessibility compact />
+          </div>
+        ) : null}
       </header>
 
       <div className="relative mx-auto flex max-w-7xl items-start gap-5 px-3 py-5">

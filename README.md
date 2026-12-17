@@ -1,18 +1,18 @@
-# 🌈 AbleVerse — Every Child Shines
+# 🌈 Mizhivo — Every Child Shines
 
 > **Inclusive AI Learning Companion for Every Ability**
 
-AbleVerse is a full-stack, AI-powered inclusive learning platform built for children with autism, ADHD, dyslexia, Down syndrome, speech delay, hearing impairment, visual impairment, cerebral palsy, and other learning or developmental differences.
+Mizhivo is a full-stack, AI-powered inclusive learning platform built for children with autism, ADHD, dyslexia, Down syndrome, speech delay, hearing impairment, visual impairment, cerebral palsy, and other learning or developmental differences.
 
 
-Every child deserves to learn at their own pace, in their own way. AbleVerse makes that possible.
+Every child deserves to learn at their own pace, in their own way. Mizhivo makes that possible.
 
 ---
 
 
 ## ✨ Meet Lumi
 
-**Lumi** is AbleVerse's warm, encouraging AI learning companion — not a robot, but a caring human-like teacher who:
+**Lumi** is Mizhivo's warm, encouraging AI learning companion — not a robot, but a caring human-like teacher who:
 
 - Reads stories aloud and explains with pictures
 - Celebrates every attempt, never says "wrong"
@@ -255,4 +255,4 @@ SUPABASE_SERVICE_ROLE_KEY=
 
 ## 📜 License
 
-MIT — built with 💜 by the AbleVerse team and Lumi, celebrating every child's unique abilities.
+MIT — built with 💜 by the Mizhivo team and Lumi, celebrating every child's unique abilities.

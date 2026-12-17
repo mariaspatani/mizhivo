@@ -73,7 +73,7 @@ export const ensureUserProfileServer = createServerFn({ method: "POST" })
       (meta["full_name"] as string)?.trim() ||
       (meta["fullName"] as string)?.trim() ||
       authUser.email?.split("@")[0] ||
-      "AbleVerse User";
+      "Mizhivo User";
 
     const fcode =
       existingProfile?.family_code ||

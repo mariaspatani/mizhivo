@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { BRAND } from "@/lib/brand";
 import { Ambience } from "@/components/ableverse/Ambience";
 import { Nav } from "@/components/ableverse/Nav";
 import { Hero } from "@/components/ableverse/Hero";
@@ -15,17 +16,16 @@ import { Footer } from "@/components/ableverse/Footer";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "AbleVerse — Every Ability Matters, Every Child Shines" },
+      { title: `${BRAND.lockup}` },
       {
         name: "description",
         content:
-          "AbleVerse is an AI-powered inclusive learning world for children with autism, ADHD, dyslexia, speech delay and more — with tools for parents, teachers and therapists.",
+          "Mizhivo is an AI-powered inclusive learning platform for children with autism, ADHD, dyslexia, speech delay and more — with tools for parents, teachers and specialists.",
       },
-      { property: "og:title", content: "AbleVerse — Every Ability Matters, Every Child Shines" },
+      { property: "og:title", content: BRAND.lockup },
       {
         property: "og:description",
-        content:
-          "A magical, accessible learning world where every child learns, grows and celebrates.",
+        content: BRAND.description,
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

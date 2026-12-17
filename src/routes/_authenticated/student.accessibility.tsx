@@ -1,9 +1,11 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
+import { AppearanceAndAccessibility } from "@/components/app/AppearanceAndAccessibility";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { BRAND } from "@/lib/brand";
 import { usePrefs, type LearningPace, type Prefs, type ReadingLevel, type SessionLength } from "@/lib/prefs";
 import { LEARNING_PACES, READING_LEVELS, SESSION_LENGTHS } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
@@ -12,12 +14,8 @@ export const Route = createFileRoute("/_authenticated/student/accessibility")({
   component: AccessibilityCenter,
 });
 
-const TOGGLES: { key: keyof Pick<Prefs, "dark" | "contrast" | "dyslexia" | "largeButtons" | "reduceMotion" | "colorblind" | "keyboardNav" | "tts" | "captions" | "visualSupport" | "voiceInput">; label: string; hint: string; emoji: string }[] = [
-  { key: "dark", label: "Dark mode", hint: "Softer, darker colours", emoji: "🌙" },
-  { key: "contrast", label: "High contrast", hint: "Stronger outlines and text", emoji: "🔲" },
-  { key: "dyslexia", label: "OpenDyslexic font", hint: "Weighted letters and wider spacing", emoji: "📖" },
+const TOGGLES: { key: keyof Pick<Prefs, "largeButtons" | "colorblind" | "keyboardNav" | "tts" | "captions" | "visualSupport" | "voiceInput">; label: string; hint: string; emoji: string }[] = [
   { key: "largeButtons", label: "Large buttons", hint: "Bigger, easier-to-tap buttons", emoji: "🔘" },
-  { key: "reduceMotion", label: "Reduce motion", hint: "Calmer screen, less movement", emoji: "🧘" },
   { key: "colorblind", label: "Colour-blind friendly", hint: "Adjusted colour palette", emoji: "🎨" },
   { key: "keyboardNav", label: "Keyboard highlights", hint: "Big focus rings when tabbing", emoji: "⌨️" },
   { key: "tts", label: "Read aloud", hint: "Lumi speaks replies automatically", emoji: "🔊" },
@@ -48,25 +46,10 @@ function AccessibilityCenter() {
 
   return (
     <div className="grid gap-6">
-      <PageHeader emoji="♿" title="Comfort & accessibility" subtitle="Make AbleVerse feel just right for you." />
+      <PageHeader emoji="♿" title="Appearance & Accessibility" subtitle={`Make ${BRAND.name} feel just right for you.`} />
 
       <Panel>
-        <h2 className="font-display text-xl font-extrabold">Text size</h2>
-        <div className="mt-4 flex flex-wrap items-center gap-4">
-          <label htmlFor="text-scale" className="font-bold">
-            {prefs.textScale}%
-          </label>
-          <input
-            id="text-scale"
-            type="range"
-            min={90}
-            max={150}
-            step={5}
-            value={prefs.textScale}
-            onChange={(e) => setPref("textScale", Number(e.target.value))}
-            className="h-3 w-full max-w-md rounded-full accent-[var(--sky)]"
-          />
-        </div>
+        <AppearanceAndAccessibility />
       </Panel>
 
       <div className="grid gap-4 sm:grid-cols-2">

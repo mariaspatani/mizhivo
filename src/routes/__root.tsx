@@ -9,9 +9,11 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
+import { MotionConfig } from "framer-motion";
 import appCss from "../styles.css?url";
 import { Toaster } from "@/components/ui/sonner";
-import { PrefsProvider } from "@/lib/prefs";
+import { BRAND } from "@/lib/brand";
+import { PrefsProvider, usePrefs } from "@/lib/prefs";
 import { AuthProvider } from "@/lib/auth";
 
 function NotFoundComponent() {
@@ -76,31 +78,31 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "AbleVerse 🌈 | Every Child Shines" },
+      { title: `${BRAND.name} 🌈 | ${BRAND.tagline}` },
       {
         name: "description",
-        content: "An AI-powered inclusive learning companion for children with diverse abilities.",
+        content: BRAND.description,
       },
-      { name: "author", content: "AbleVerse" },
-      { name: "application-name", content: "AbleVerse" },
+      { name: "author", content: BRAND.name },
+      { name: "application-name", content: BRAND.name },
       { name: "theme-color", content: "#7CDBB5" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
-      { name: "apple-mobile-web-app-title", content: "AbleVerse" },
+      { name: "apple-mobile-web-app-title", content: BRAND.name },
       { name: "apple-mobile-web-app-status-bar-style", content: "default" },
-      { property: "og:title", content: "AbleVerse 🌈 | Every Child Shines" },
+      { property: "og:title", content: `${BRAND.name} 🌈 | ${BRAND.tagline}` },
       {
         property: "og:description",
-        content: "An AI-powered inclusive learning companion for children with diverse abilities.",
+        content: BRAND.description,
       },
       { property: "og:type", content: "website" },
-      { property: "og:site_name", content: "AbleVerse" },
+      { property: "og:site_name", content: BRAND.name },
       { property: "og:image", content: "/lumi.png" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "twitter:title", content: "AbleVerse 🌈 | Every Child Shines" },
+      { name: "twitter:title", content: `${BRAND.name} 🌈 | ${BRAND.tagline}` },
       {
         name: "twitter:description",
-        content: "An AI-powered inclusive learning companion for children with diverse abilities.",
+        content: BRAND.description,
       },
       { name: "twitter:image", content: "/lumi.png" },
     ],
@@ -128,11 +130,31 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const PRE_HYDRATE_THEME_SCRIPT = `
+(function(){
+  try {
+    var mode = localStorage.getItem("mizhivo.theme");
+    if (!mode) {
+      var raw = localStorage.getItem("ableverse.prefs.guest");
+      if (raw) {
+        var p = JSON.parse(raw);
+        mode = p.themeMode || (p.dark ? "dark" : "light");
+      }
+    }
+    if (mode !== "light" && mode !== "dark" && mode !== "system") mode = "light";
+    var isDark = mode === "dark" || (mode === "system" && window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    document.documentElement.classList.toggle("dark", isDark);
+    document.documentElement.dataset.themeMode = mode;
+  } catch (e) {}
+})();
+`;
+
 function RootShell({ children }: { children: ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <HeadContent />
+        <script dangerouslySetInnerHTML={{ __html: PRE_HYDRATE_THEME_SCRIPT }} />
       </head>
       <body>
         {children}
@@ -142,17 +164,28 @@ function RootShell({ children }: { children: ReactNode }) {
   );
 }
 
+function MotionAndAuthWrapper({ children }: { children: ReactNode }) {
+  const { prefs } = usePrefs();
+  return (
+    <MotionConfig reducedMotion={prefs.reduceMotion ? "always" : "user"}>
+      <AuthProvider>
+        {children}
+        <Toaster position="top-center" />
+      </AuthProvider>
+    </MotionConfig>
+  );
+}
+
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
 
   return (
     <QueryClientProvider client={queryClient}>
       <PrefsProvider>
-        <AuthProvider>
+        <MotionAndAuthWrapper>
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
-          <Toaster position="top-center" />
-        </AuthProvider>
+        </MotionAndAuthWrapper>
       </PrefsProvider>
     </QueryClientProvider>
   );

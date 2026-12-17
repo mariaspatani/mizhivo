@@ -141,7 +141,7 @@ function TeacherRequestsAndBuilderPage() {
     if (!teacherId) return;
     setSavingProfile(true);
     const payload = {
-      display_name: displayName.trim() || profile?.full_name || "AbleVerse Educator",
+      display_name: displayName.trim() || profile?.full_name || "Mizhivo Educator",
       subjects: subjectsText.split(",").map((s) => s.trim()).filter(Boolean),
       supported_needs: supportedNeeds,
       age_groups: ageGroupsText.split(",").map((s) => s.trim()).filter(Boolean),
