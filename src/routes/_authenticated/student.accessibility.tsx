@@ -4,14 +4,15 @@ import { PlayButton } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { usePrefs, type Prefs } from "@/lib/prefs";
+import { usePrefs, type LearningPace, type Prefs, type ReadingLevel, type SessionLength } from "@/lib/prefs";
+import { LEARNING_PACES, READING_LEVELS, SESSION_LENGTHS } from "@/lib/catalog";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/student/accessibility")({
   component: AccessibilityCenter,
 });
 
-const TOGGLES: { key: keyof Prefs; label: string; hint: string; emoji: string }[] = [
+const TOGGLES: { key: keyof Pick<Prefs, "dark" | "contrast" | "dyslexia" | "largeButtons" | "reduceMotion" | "colorblind" | "keyboardNav" | "tts" | "captions" | "visualSupport" | "voiceInput">; label: string; hint: string; emoji: string }[] = [
   { key: "dark", label: "Dark mode", hint: "Softer, darker colours", emoji: "🌙" },
   { key: "contrast", label: "High contrast", hint: "Stronger outlines and text", emoji: "🔲" },
   { key: "dyslexia", label: "OpenDyslexic font", hint: "Weighted letters and wider spacing", emoji: "📖" },
@@ -20,6 +21,8 @@ const TOGGLES: { key: keyof Prefs; label: string; hint: string; emoji: string }[
   { key: "colorblind", label: "Colour-blind friendly", hint: "Adjusted colour palette", emoji: "🎨" },
   { key: "keyboardNav", label: "Keyboard highlights", hint: "Big focus rings when tabbing", emoji: "⌨️" },
   { key: "tts", label: "Read aloud", hint: "Lumi speaks replies automatically", emoji: "🔊" },
+  { key: "captions", label: "Captions & transcripts", hint: "Always show text captions on audio & video", emoji: "💬" },
+  { key: "visualSupport", label: "Visual cues", hint: "Extra pictures and step icons", emoji: "🖼️" },
   { key: "voiceInput", label: "Voice input", hint: "Show microphone buttons", emoji: "🎤" },
 ];
 
@@ -95,6 +98,66 @@ function AccessibilityCenter() {
           );
         })}
       </div>
+
+      <Panel className="grid gap-4">
+        <h2 className="font-display text-xl font-extrabold">Learning pace, duration &amp; difficulty</h2>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <label className="grid gap-1.5 text-sm font-extrabold">
+            <span>Reading level</span>
+            <select
+              value={prefs.readingLevel}
+              onChange={(e) => setPref("readingLevel", e.target.value as ReadingLevel)}
+              className="min-h-12 rounded-2xl bg-card px-4 font-bold outline-none focus-visible:outline-2"
+            >
+              {READING_LEVELS.map((r) => (
+                <option key={r.id} value={r.id}>
+                  {r.emoji} {r.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm font-extrabold">
+            <span>Learning pace</span>
+            <select
+              value={prefs.learningPace}
+              onChange={(e) => setPref("learningPace", e.target.value as LearningPace)}
+              className="min-h-12 rounded-2xl bg-card px-4 font-bold outline-none focus-visible:outline-2"
+            >
+              {LEARNING_PACES.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.emoji} {p.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm font-extrabold">
+            <span>Session duration</span>
+            <select
+              value={prefs.sessionLength}
+              onChange={(e) => setPref("sessionLength", e.target.value as SessionLength)}
+              className="min-h-12 rounded-2xl bg-card px-4 font-bold outline-none focus-visible:outline-2"
+            >
+              {SESSION_LENGTHS.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.emoji} {s.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="grid gap-1.5 text-sm font-extrabold">
+            <span>Default difficulty</span>
+            <select
+              value={prefs.difficulty}
+              onChange={(e) => setPref("difficulty", Number(e.target.value) as 1 | 2 | 3)}
+              className="min-h-12 rounded-2xl bg-card px-4 font-bold outline-none focus-visible:outline-2"
+            >
+              <option value={1}>🌱 Level 1 (Gentle)</option>
+              <option value={2}>🌿 Level 2 (Medium)</option>
+              <option value={3}>🌳 Level 3 (Challenge)</option>
+            </select>
+          </label>
+        </div>
+      </Panel>
 
       <PlayButton tone="sky" className="justify-self-start" onClick={() => void save()}>
         Save my settings 💾

@@ -1,14 +1,21 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { Panel } from "@/components/app/AppShell";
 import { inputClass } from "@/components/app/AuthShell";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
-import { INTERESTS, LEARNING_PREFERENCES, SUPPORT_NEEDS } from "@/lib/catalog";
-import { usePrefs } from "@/lib/prefs";
+import {
+  INTERESTS,
+  LEARNING_PACES,
+  LEARNING_PREFERENCES,
+  READING_LEVELS,
+  SESSION_LENGTHS,
+  SUPPORT_NEEDS,
+} from "@/lib/catalog";
+import { usePrefs, type LearningPace, type ReadingLevel, type SessionLength } from "@/lib/prefs";
 import { LANGS } from "@/lib/speech";
 import { cn } from "@/lib/utils";
 
@@ -69,7 +76,7 @@ function OnboardingPage() {
   const [age, setAge] = useState(student?.age ? String(student.age) : "");
   const [language, setLanguage] = useState(student?.preferred_language ?? "en");
 
-  // Step 1: Avatar — stored in accessibility blob until DB gets a dedicated column
+  // Step 1: Avatar — stored in accessibility blob and profiles.avatar
   const [avatar, setAvatar] = useState<string>(
     (student?.accessibility?.["avatar"] as string | undefined) ?? "🌈",
   );
@@ -80,45 +87,261 @@ function OnboardingPage() {
   const [supportNeeds, setSupportNeeds] = useState<string[]>(student?.support_needs ?? []);
 
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [hydratedUserId, setHydratedUserId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!student?.user_id || hydratedUserId === student.user_id) return;
+    setHydratedUserId(student.user_id);
+    if (!name && profile?.full_name) setName(profile.full_name);
+    if (!age && student.age) setAge(String(student.age));
+    if (student.preferred_language) setLanguage(student.preferred_language);
+    const savedAvatar = student.accessibility?.["avatar"] as string | undefined;
+    if (savedAvatar) setAvatar(savedAvatar);
+    if (student.interests?.length) setInterests(student.interests);
+    if (student.learning_preferences?.length) setLearning(student.learning_preferences);
+    if (student.support_needs?.length) setSupportNeeds(student.support_needs);
+  }, [student, profile, hydratedUserId, name, age]);
 
   function toggleIn(list: string[], set: (v: string[]) => void, id: string) {
     set(list.includes(id) ? list.filter((v) => v !== id) : [...list, id]);
   }
 
+  function toggleSupportNeed(id: string) {
+    if (id === "none") {
+      setSupportNeeds(supportNeeds.includes("none") ? [] : ["none"]);
+      return;
+    }
+    const withoutNone = supportNeeds.filter((s) => s !== "none");
+    setSupportNeeds(
+      withoutNone.includes(id)
+        ? withoutNone.filter((s) => s !== id)
+        : [...withoutNone, id],
+    );
+  }
+
+  function friendlySaveError(
+    operation: string,
+    err: {
+      code?: string | null | undefined;
+      message?: string | null | undefined;
+      details?: string | null | undefined;
+      hint?: string | null | undefined;
+    } | null,
+  ): string {
+    if (import.meta.env.DEV && err) {
+      console.error(`[Onboarding] ${operation} failed:`, {
+        code: err.code ?? null,
+        message: err.message ?? null,
+        details: err.details ?? null,
+        hint: err.hint ?? null,
+      });
+    }
+    const msg = (err?.message ?? "").toLowerCase();
+    const code = err?.code ?? "";
+    if (code === "42501" || msg.includes("row-level security") || msg.includes("permission denied")) {
+      return "Your session does not have permission to update this profile. Please log out and sign in again.";
+    }
+    if (code === "PGRST301" || msg.includes("jwt") || msg.includes("expired") || msg.includes("not authenticated")) {
+      return "Your login session has expired. Please sign in again to save your profile.";
+    }
+    if (msg.includes("failed to fetch") || msg.includes("network") || msg.includes("fetch")) {
+      return "Network error while saving your profile. Please check your internet connection and try again.";
+    }
+    if (code === "42703" || code === "PGRST204") {
+      return "Your database profile schema needs to be updated. Please contact support or try again shortly.";
+    }
+    return "We couldn't save your learning profile right now. Your answers are still here — please try again.";
+  }
+
+  function makeConnectionCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
   async function finish() {
-    if (!student) return;
-    if (!name.trim()) {
+    setSaveError(null);
+    const trimmedName = name.trim();
+    if (!trimmedName) {
       toast.error("Please enter your name first 😊");
       setStep(0);
       return;
     }
-    setSaving(true);
-    const [{ error: profileError }, { error: studentError }] = await Promise.all([
-      supabase
-        .from("profiles")
-        .update({ full_name: name.trim(), avatar })
-        .eq("id", student.user_id),
-      supabase
-        .from("student_profiles")
-        .update({
-          age: Number(age) || null,
-          preferred_language: language,
-          support_needs: supportNeeds,
-          learning_preferences: learning,
-          interests,
-          accessibility: { ...prefs, avatar },
-          onboarded: true,
-        })
-        .eq("user_id", student.user_id),
-    ]);
-    setSaving(false);
-    if (profileError || studentError) {
-      toast.error("We couldn't save that. Please try again.");
+
+    const trimmedAge = age.trim();
+    let parsedAge: number | null = null;
+    if (trimmedAge !== "") {
+      const n = Number(trimmedAge);
+      if (!Number.isInteger(n) || n < 3 || n > 19) {
+        toast.error("Please enter an age between 3 and 19 😊");
+        setStep(0);
+        return;
+      }
+      parsedAge = n;
+    }
+
+    if (student?.user_id?.startsWith("demo-")) {
+      toast.success("Demo profile updated! Enjoy exploring AbleVerse 🎉");
+      await navigate({ to: "/guest/dashboard" });
       return;
     }
-    await refresh();
-    toast.success("All set! Lumi personalised your learning world 🎉");
-    await navigate({ to: "/student/dashboard" });
+
+    setSaving(true);
+    try {
+      const { data: userRes, error: userErr } = await supabase.auth.getUser();
+      let authUser = userRes?.user ?? null;
+      if (!authUser) {
+        const { data: sessionRes } = await supabase.auth.getSession();
+        authUser = sessionRes?.session?.user ?? null;
+      }
+      if (userErr || !authUser) {
+        const friendly = friendlySaveError("auth.getUser", userErr);
+        setSaveError(friendly);
+        toast.error(friendly);
+        return;
+      }
+
+      const userId = authUser.id;
+      const accessibilityPayload = {
+        ...prefs,
+        avatar,
+      };
+
+      // 1. Persist profiles row (update if exists, insert if missing)
+      const { data: existingProfile, error: profileLookupError } = await supabase
+        .from("profiles")
+        .select("id, family_code")
+        .eq("id", userId)
+        .maybeSingle();
+
+      if (profileLookupError) {
+        const friendly = friendlySaveError("profiles.select", profileLookupError);
+        setSaveError(friendly);
+        toast.error(friendly);
+        return;
+      }
+
+      if (existingProfile) {
+        const { error: profileUpdateError } = await supabase
+          .from("profiles")
+          .update({
+            full_name: trimmedName,
+            child_name: trimmedName,
+            avatar,
+            role: "student",
+          })
+          .eq("id", userId)
+          .select("id")
+          .single();
+
+        if (profileUpdateError) {
+          const friendly = friendlySaveError("profiles.update", profileUpdateError);
+          setSaveError(friendly);
+          toast.error(friendly);
+          return;
+        }
+      } else {
+        const { error: profileInsertError } = await supabase
+          .from("profiles")
+          .insert({
+            id: userId,
+            email: authUser.email ?? "",
+            full_name: trimmedName,
+            child_name: trimmedName,
+            avatar,
+            role: "student",
+          })
+          .select("id")
+          .single();
+
+        if (profileInsertError) {
+          const friendly = friendlySaveError("profiles.insert", profileInsertError);
+          setSaveError(friendly);
+          toast.error(friendly);
+          return;
+        }
+      }
+
+      // 2. Persist student_profiles row (update if exists, insert if missing)
+      const { data: existingStudent, error: studentLookupError } = await supabase
+        .from("student_profiles")
+        .select("user_id, connection_code")
+        .eq("user_id", userId)
+        .maybeSingle();
+
+      if (studentLookupError) {
+        const friendly = friendlySaveError("student_profiles.select", studentLookupError);
+        setSaveError(friendly);
+        toast.error(friendly);
+        return;
+      }
+
+      const studentFields = {
+        age: parsedAge,
+        preferred_language: language,
+        support_needs: supportNeeds,
+        learning_preferences: learning,
+        interests,
+        accessibility: accessibilityPayload,
+        onboarded: true,
+      };
+
+      const { data: savedStudent, error: studentWriteError } = existingStudent
+        ? await supabase
+            .from("student_profiles")
+            .update(studentFields)
+            .eq("user_id", userId)
+            .select("*")
+            .single()
+        : await supabase
+            .from("student_profiles")
+            .insert({
+              user_id: userId,
+              connection_code: student?.connection_code || makeConnectionCode(),
+              ...studentFields,
+            })
+            .select("*")
+            .single();
+
+      if (studentWriteError || !savedStudent?.onboarded) {
+        const friendly = friendlySaveError(
+          existingStudent ? "student_profiles.update" : "student_profiles.insert",
+          studentWriteError,
+        );
+        setSaveError(friendly);
+        toast.error(friendly);
+        return;
+      }
+
+      // 3. Keep auth user_metadata in sync (non-blocking)
+      void supabase.auth
+        .updateUser({
+          data: {
+            full_name: trimmedName,
+            age: parsedAge,
+            language,
+          },
+        })
+        .catch(() => {
+          /* ignore metadata sync errors */
+        });
+
+      await refresh();
+      toast.success("All set! Lumi personalised your learning world 🎉");
+      await navigate({ to: "/student/dashboard" });
+    } catch (unexpectedErr) {
+      const errObj =
+        unexpectedErr instanceof Error
+          ? { message: unexpectedErr.message }
+          : { message: "Unexpected error" };
+      const friendly = friendlySaveError("finish", errObj);
+      setSaveError(friendly);
+      toast.error(friendly);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -249,19 +472,61 @@ function OnboardingPage() {
               </div>
             </div>
             <div>
+              <h2 className="font-display text-xl font-extrabold">Reading level &amp; learning pace 🌱</h2>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                This helps Lumi pick the right lesson length and difficulty for you.
+              </p>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {READING_LEVELS.map((r) => (
+                  <Chip
+                    key={r.id}
+                    on={prefs.readingLevel === r.id}
+                    onClick={() => setPref("readingLevel", r.id as ReadingLevel)}
+                  >
+                    <span aria-hidden="true">{r.emoji}</span>
+                    {r.label}
+                  </Chip>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {LEARNING_PACES.map((p) => (
+                  <Chip
+                    key={p.id}
+                    on={prefs.learningPace === p.id}
+                    onClick={() => setPref("learningPace", p.id as LearningPace)}
+                  >
+                    <span aria-hidden="true">{p.emoji}</span>
+                    {p.label}
+                  </Chip>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {SESSION_LENGTHS.map((s) => (
+                  <Chip
+                    key={s.id}
+                    on={prefs.sessionLength === s.id}
+                    onClick={() => setPref("sessionLength", s.id as SessionLength)}
+                  >
+                    <span aria-hidden="true">{s.emoji}</span>
+                    {s.label}
+                  </Chip>
+                ))}
+              </div>
+            </div>
+            <div>
               <h2 className="font-display text-xl font-extrabold">
                 How can Lumi support you best?{" "}
-                <span className="text-sm font-bold text-muted-foreground">(Optional)</span>
+                <span className="text-sm font-bold text-muted-foreground">(Select all that apply)</span>
               </h2>
               <p className="mt-1 text-sm font-semibold text-muted-foreground">
-                Pick any learning differences or support needs so Lumi can pace lessons gently for you.
+                Every child is unique — you can pick multiple options or &ldquo;No specific support needs&rdquo;.
               </p>
               <div className="mt-3 flex flex-wrap gap-3">
                 {SUPPORT_NEEDS.map((s) => (
                   <Chip
                     key={s.id}
                     on={supportNeeds.includes(s.id)}
-                    onClick={() => toggleIn(supportNeeds, setSupportNeeds, s.id)}
+                    onClick={() => toggleSupportNeed(s.id)}
                   >
                     <span aria-hidden="true">{s.emoji}</span>
                     {s.label}
@@ -285,6 +550,8 @@ function OnboardingPage() {
               <Chip on={prefs.dyslexia} onClick={() => toggle("dyslexia")}>📖 OpenDyslexic font</Chip>
               <Chip on={prefs.largeButtons} onClick={() => toggle("largeButtons")}>🔘 Large buttons</Chip>
               <Chip on={prefs.tts} onClick={() => toggle("tts")}>🔊 Read aloud</Chip>
+              <Chip on={prefs.captions} onClick={() => toggle("captions")}>💬 Captions</Chip>
+              <Chip on={prefs.visualSupport} onClick={() => toggle("visualSupport")}>🖼️ Visual cues</Chip>
               <Chip on={prefs.voiceInput} onClick={() => toggle("voiceInput")}>🎤 Voice input</Chip>
               <Chip on={prefs.keyboardNav} onClick={() => toggle("keyboardNav")}>⌨️ Keyboard highlights</Chip>
               <Chip on={prefs.dark} onClick={() => toggle("dark")}>🌙 Dark mode</Chip>
@@ -330,6 +597,15 @@ function OnboardingPage() {
                 {interests.length ? `Interests: ${interests.slice(0, 3).join(", ")}` : "Ready to explore!"}
               </p>
             </div>
+          </div>
+        ) : null}
+
+        {saveError ? (
+          <div
+            role="alert"
+            className="mt-6 rounded-2xl border-2 border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-bold text-destructive"
+          >
+            {saveError}
           </div>
         ) : null}
 

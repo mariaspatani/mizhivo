@@ -88,6 +88,8 @@ function AiTeacher() {
   const stopRef = useRef<(() => void) | null>(null);
   const endRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const lastSpokenReplyRef = useRef<string | null>(null);
+  const [voiceUnavailableMsg, setVoiceUnavailableMsg] = useState<string | null>(null);
 
   useEffect(() => {
     if (!userId || historyLoaded) return;
@@ -126,15 +128,21 @@ function AiTeacher() {
   }, [messages]);
 
   function speakMessage(text: string, lang: Lang) {
+    setVoiceUnavailableMsg(null);
     speak(text, {
       lang,
-      onUnavailableVoice: (unavailableLang) => {
-        if (unavailableLang === "ml") {
-          setMlVoiceMissing(true);
-          toast.info("Malayalam voice isn't installed in this browser yet — showing text clearly.");
-        } else {
-          toast.info("Read-aloud isn't supported in this browser.");
-        }
+      onUnavailableVoice: (unavailableLang, reason) => {
+        const msg =
+          unavailableLang === "ml"
+            ? reason === "male-only"
+              ? "No female Malayalam voice is installed in this browser yet — showing text clearly."
+              : "Malayalam voice isn't installed in this browser yet — showing text clearly."
+            : reason === "male-only"
+              ? "No female English voice is available in this browser — showing text clearly."
+              : "Read-aloud isn't supported in this browser.";
+        setMlVoiceMissing(unavailableLang === "ml");
+        setVoiceUnavailableMsg(msg);
+        toast.info(msg);
       },
     });
   }
@@ -142,6 +150,8 @@ function AiTeacher() {
   async function persistLanguage(lang: Lang) {
     setLanguage(lang);
     setMlVoiceMissing(false);
+    setVoiceUnavailableMsg(null);
+    stopSpeaking();
     if (student?.user_id) {
       await supabase
         .from("student_profiles")
@@ -174,6 +184,7 @@ function AiTeacher() {
       const learnerContext = [
         `Name: ${profile?.full_name ?? "Learner"}`,
         student?.age ? `Age: ${student.age}` : "",
+        `Reading level: ${prefs.readingLevel}, Learning pace: ${prefs.learningPace}`,
         student?.support_needs?.length ? `Support needs: ${student.support_needs.join(", ")}` : "",
         student?.learning_preferences?.length ? `Likes learning by: ${student.learning_preferences.join(", ")}` : "",
         student?.interests?.length ? `Interests: ${student.interests.join(", ")}` : "",
@@ -185,8 +196,15 @@ function AiTeacher() {
       return result.reply;
     },
     onSuccess: (reply) => {
+      if (!reply || !reply.trim()) {
+        toast.info("Lumi couldn't think of a reply just now. Please try again! 💛");
+        return;
+      }
       setMessages((m) => [...m, { role: "assistant", content: reply }]);
-      if (prefs.tts) speakMessage(reply, language);
+      if (prefs.tts && lastSpokenReplyRef.current !== reply) {
+        lastSpokenReplyRef.current = reply;
+        speakMessage(reply, language);
+      }
       if (userId) {
         void supabase.from("ai_conversations").insert({
           user_id: userId,
@@ -314,9 +332,9 @@ function AiTeacher() {
             <span aria-hidden="true">{l.flag}</span> {l.label}
           </button>
         ))}
-        {mlVoiceMissing && language === "ml" ? (
+        {(voiceUnavailableMsg || (mlVoiceMissing && language === "ml")) ? (
           <span className="rounded-full bg-sun/25 px-3 py-1 text-xs font-bold text-foreground">
-            Malayalam browser voice unavailable — reading text on screen
+            {voiceUnavailableMsg ?? "Malayalam browser voice unavailable — reading text on screen"}
           </span>
         ) : null}
       </div>

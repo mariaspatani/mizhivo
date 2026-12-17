@@ -2,12 +2,31 @@ export const SUPPORT_NEEDS = [
   { id: "autism", label: "Autism", emoji: "🧩" },
   { id: "adhd", label: "ADHD", emoji: "⚡" },
   { id: "dyslexia", label: "Dyslexia", emoji: "📖" },
-  { id: "speech", label: "Speech & language", emoji: "💬" },
-  { id: "hearing", label: "Hearing impairment", emoji: "👂" },
-  { id: "vision", label: "Visual impairment", emoji: "👁️" },
-  { id: "physical", label: "Physical disability", emoji: "🦿" },
+  { id: "vision", label: "Visual impairment / Blindness", emoji: "👁️" },
+  { id: "hearing", label: "Hearing impairment / Deafness", emoji: "👂" },
+  { id: "speech", label: "Speech delay", emoji: "💬" },
   { id: "down", label: "Down syndrome", emoji: "🌼" },
-  { id: "other", label: "Other learning support", emoji: "🌈" },
+  { id: "physical", label: "Cerebral palsy", emoji: "🦿" },
+  { id: "other", label: "Other learning needs", emoji: "🌈" },
+  { id: "none", label: "No specific support needs", emoji: "✨" },
+] as const;
+
+export const READING_LEVELS = [
+  { id: "beginner", label: "Beginner (Letters & Pictures)", emoji: "🌱" },
+  { id: "developing", label: "Developing (Simple Words & Sentences)", emoji: "🌿" },
+  { id: "fluent", label: "Confident (Short Stories & Questions)", emoji: "🌳" },
+] as const;
+
+export const LEARNING_PACES = [
+  { id: "gentle", label: "Gentle & Step-by-step", emoji: "🐢" },
+  { id: "steady", label: "Steady & Calm", emoji: "🦋" },
+  { id: "challenge", label: "Playful Challenge", emoji: "🚀" },
+] as const;
+
+export const SESSION_LENGTHS = [
+  { id: "short", label: "Short bursts (5 min)", emoji: "⏱️" },
+  { id: "standard", label: "Standard (10 min)", emoji: "🕒" },
+  { id: "extended", label: "Extended (15+ min)", emoji: "🌟" },
 ] as const;
 
 export const LEARNING_PREFERENCES = [

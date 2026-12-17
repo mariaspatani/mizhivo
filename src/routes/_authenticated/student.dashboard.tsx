@@ -6,7 +6,9 @@ import { PageHeader, Panel } from "@/components/app/AppShell";
 import { FamilyQRCard } from "@/components/app/FamilyQRCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { fetchPracticeResults } from "@/lib/data";
 import { getOrCreateFamily } from "@/lib/family";
+import { usePrefs } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/_authenticated/student/dashboard")({
@@ -20,38 +22,61 @@ const studentCards: {
   subtitle: string;
   tone: string;
   hoverTone: string;
+  tags: string[];
 }[] = [
+  {
+    to: "/student/modules",
+    emoji: "🌟",
+    title: "Support Modules",
+    subtitle: "Tools tailored to your learning style & comfort",
+    tone: "bg-sky/20",
+    hoverTone: "hover:bg-sky/30",
+    tags: ["autism", "adhd", "dyslexia", "vision", "speech", "down", "physical"],
+  },
+  {
+    to: "/student/sign-language",
+    emoji: "🤟",
+    title: "Sign Language Zone",
+    subtitle: "ISL A–Z, everyday signs & optional camera practice",
+    tone: "bg-coral/15",
+    hoverTone: "hover:bg-coral/25",
+    tags: ["hearing", "communication"],
+  },
   {
     to: "/student/materials",
     emoji: "📚",
     title: "Study Materials",
-    subtitle: "Read, watch and learn with colourful lessons",
+    subtitle: "9 interactive Learning Zones, videos & flashcards",
     tone: "bg-sky/15",
     hoverTone: "hover:bg-sky/25",
+    tags: ["reading", "stories", "visual"],
   },
   {
     to: "/student/practice",
     emoji: "🎮",
     title: "Practice Zone",
-    subtitle: "Fun games to master every skill",
+    subtitle: "Matching, memory, counting & listening games",
     tone: "bg-coral/15",
     hoverTone: "hover:bg-coral/25",
+    tags: ["games", "interactive", "adhd", "autism"],
   },
   {
     to: "/student/assessments",
     emoji: "📝",
-    title: "Assessments",
-    subtitle: "Gentle quizzes that never rush you",
+    title: "Quizzes & Checks",
+    subtitle: "Gentle one-question-at-a-time checks",
     tone: "bg-sun/20",
     hoverTone: "hover:bg-sun/30",
+    tags: ["reading", "maths"],
   },
   {
     to: "/student/ai-teacher",
     emoji: "🌈",
     title: "Lumi",
-    subtitle: "Chat, learn and ask anything",
+    subtitle: "Chat, listen & learn with your friendly guide",
     tone: "bg-grape/15",
     hoverTone: "hover:bg-grape/25",
+    tags: ["audio", "speaking"],
   },
   {
     to: "/student/achievements",
@@ -60,6 +85,7 @@ const studentCards: {
     subtitle: "Stars, badges and treasure to collect",
     tone: "bg-sun/25",
     hoverTone: "hover:bg-sun/35",
+    tags: ["adhd"],
   },
   {
     to: "/student/progress",
@@ -68,21 +94,43 @@ const studentCards: {
     subtitle: "See how much you've grown",
     tone: "bg-mint/20",
     hoverTone: "hover:bg-mint/30",
+    tags: [],
   },
   {
     to: "/student/accessibility",
-    emoji: "⚙️",
+    emoji: "♿",
     title: "Accessibility",
     subtitle: "Make AbleVerse feel just right for you",
     tone: "bg-grape/10",
     hoverTone: "hover:bg-grape/20",
+    tags: ["dyslexia", "vision", "physical"],
   },
 ];
 
 function StudentDashboard() {
   const { profile, student, user } = useAuth();
+  const { prefs } = usePrefs();
   const name = profile?.full_name ?? "Friend";
   const firstName = name.split(" ")[0] ?? name;
+  const studentNeeds = student?.support_needs ?? [];
+  const studentInterests = student?.interests ?? [];
+
+  const { data: recentPractice = [] } = useQuery({
+    queryKey: ["student-recent-practice", user?.id],
+    enabled: Boolean(user?.id),
+    queryFn: () => fetchPracticeResults(user!.id),
+  });
+
+  const sortedCards = [...studentCards].sort((a, b) => {
+    const aMatch = a.tags.some((t) => studentNeeds.includes(t) || studentInterests.includes(t)) ? 1 : 0;
+    const bMatch = b.tags.some((t) => studentNeeds.includes(t) || studentInterests.includes(t)) ? 1 : 0;
+    return bMatch - aMatch;
+  });
+
+  const recommendedCards = sortedCards.filter((c) =>
+    c.tags.some((t) => studentNeeds.includes(t) || studentInterests.includes(t)),
+  );
+  const lastActivity = recentPractice[0];
 
   const { data: family } = useQuery({
     queryKey: ["family", user?.id],
@@ -121,7 +169,8 @@ function StudentDashboard() {
                 Hi {firstName}! Ready for today&apos;s adventure?
               </h1>
               <p className="mt-3 max-w-xl text-lg text-muted-foreground">
-                Lumi has a fun plan ready. Pick a zone below and let&apos;s start exploring!
+                Lumi has a {prefs.learningPace} {prefs.sessionLength} plan ready for you
+                {student?.preferred_language === "ml" ? " (English & മലയാളം)" : ""}. Pick a recommended space below!
               </p>
             </div>
             <div className="flex flex-wrap gap-3">
@@ -219,14 +268,52 @@ function StudentDashboard() {
         </Panel>
       )}
 
+      {lastActivity ? (
+        <Panel className="bg-mint/15">
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <div>
+              <span className="text-xs font-extrabold uppercase tracking-wider text-mint-foreground">
+                Continue Learning
+              </span>
+              <h2 className="mt-1 font-display text-xl font-extrabold">
+                Last activity: {lastActivity.activity_title} ({lastActivity.accuracy}%)
+              </h2>
+            </div>
+            <Link to="/student/practice" className={playButtonVariants({ tone: "mint" })}>
+              Keep Going →
+            </Link>
+          </div>
+        </Panel>
+      ) : null}
+
+      {recommendedCards.length > 0 ? (
+        <Panel className="bg-sun/15">
+          <h2 className="font-display text-xl font-extrabold">✨ Recommended for Your Profile</h2>
+          <p className="mt-1 text-sm font-semibold text-muted-foreground">
+            Picked for your interests &amp; comfort preferences — you can still explore every zone below.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-3">
+            {recommendedCards.slice(0, 4).map((rc) => (
+              <Link
+                key={rc.to}
+                to={rc.to}
+                className={cn(playButtonVariants({ tone: "glass" }), "gap-2")}
+              >
+                <span aria-hidden="true">{rc.emoji}</span> {rc.title}
+              </Link>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
+
       <PageHeader
         emoji="🗺️"
-        title="Choose your zone"
-        subtitle="Tap any card to explore — there's magic everywhere!"
+        title="Explore Your Learning World"
+        subtitle="Personalised tools first — tap any card to explore!"
       />
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {studentCards.map((card, i) => (
+        {sortedCards.map((card, i) => (
           <motion.div
             key={card.to}
             initial={{ opacity: 0, y: 16 }}

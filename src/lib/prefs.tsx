@@ -8,6 +8,10 @@ import {
   type ReactNode,
 } from "react";
 
+export type ReadingLevel = "beginner" | "developing" | "fluent";
+export type LearningPace = "gentle" | "steady" | "challenge";
+export type SessionLength = "short" | "standard" | "extended";
+
 export type Prefs = {
   dark: boolean;
   contrast: boolean;
@@ -18,7 +22,13 @@ export type Prefs = {
   largeButtons: boolean;
   tts: boolean;
   voiceInput: boolean;
+  captions: boolean;
+  visualSupport: boolean;
   textScale: number;
+  readingLevel: ReadingLevel;
+  learningPace: LearningPace;
+  sessionLength: SessionLength;
+  difficulty: 1 | 2 | 3;
 };
 
 export const defaultPrefs: Prefs = {
@@ -31,7 +41,13 @@ export const defaultPrefs: Prefs = {
   largeButtons: false,
   tts: true,
   voiceInput: true,
+  captions: true,
+  visualSupport: true,
   textScale: 100,
+  readingLevel: "beginner",
+  learningPace: "gentle",
+  sessionLength: "short",
+  difficulty: 1,
 };
 
 const STORAGE_PREFIX = "ableverse.prefs";

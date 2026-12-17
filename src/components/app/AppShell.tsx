@@ -26,11 +26,15 @@ export type NavItem = { to: string; label: string; emoji: string };
 
 export const STUDENT_NAV: NavItem[] = [
   { to: "/student", label: "Home", emoji: "🏠" },
+  { to: "/student/modules", label: "My Modules", emoji: "🌟" },
   { to: "/student/materials", label: "Study", emoji: "📚" },
   { to: "/student/practice", label: "Practice", emoji: "🎮" },
+  { to: "/student/sign-language", label: "Sign Lang", emoji: "🤟" },
   { to: "/student/ai-teacher", label: "Lumi", emoji: "🌈" },
+  { to: "/student/assessments", label: "Quizzes", emoji: "📝" },
   { to: "/student/progress", label: "Progress", emoji: "📊" },
-  { to: "/student/achievements", label: "Profile", emoji: "👤" },
+  { to: "/student/achievements", label: "Rewards", emoji: "🏆" },
+  { to: "/student/accessibility", label: "Comfort", emoji: "♿" },
 ];
 
 export const PARENT_NAV: NavItem[] = [
@@ -142,7 +146,7 @@ function UserAvatar() {
 }
 
 function BottomNav({ role, nav }: { role: Role; nav: NavItem[] }) {
-  const showItems = role === "student" ? nav : nav.slice(0, 5);
+  const showItems = nav.slice(0, 5);
   return (
     <nav
       aria-label="Mobile navigation"

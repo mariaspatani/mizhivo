@@ -11,6 +11,7 @@ import {
   type ReactNode,
 } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { ensureUserProfileServer } from "@/lib/profile.functions";
 import { usePrefs, type Prefs } from "@/lib/prefs";
 
 export type Role = "student" | "parent" | "teacher";
@@ -410,12 +411,12 @@ function buildStudent(
  */
 async function syncUserProfileAndRole(
   authUser: User,
-  options: { fallbackRole?: Role | undefined; strictProfile?: boolean } = {},
+  options: { fallbackRole?: Role | undefined; strictProfile?: boolean; accessToken?: string | undefined } = {},
 ): Promise<{ role: Role; dbProfile: DbProfileRow | null; dbStudent: StudentProfile | null }> {
   const meta = authUser.user_metadata ?? {};
   const metaRole = normalizeRole(meta["role"]);
 
-  const { data: existingProfile, error: profileReadError } = await supabase
+  let { data: existingProfile, error: profileReadError } = await supabase
     .from("profiles")
     .select("id, full_name, email, role, child_name, family_code, avatar")
     .eq("id", authUser.id)
@@ -428,7 +429,32 @@ async function syncUserProfileAndRole(
         "Network error while loading your profile. Please check your connection and try again.",
       );
     }
-    console.warn("[Auth] Failed to read profile row:", profileReadError);
+    if (import.meta.env.DEV) {
+      console.warn("[Auth] Failed to read profile row:", {
+        code: profileReadError.code,
+        message: profileReadError.message,
+        details: profileReadError.details,
+        hint: profileReadError.hint,
+      });
+    }
+    // Fallback for schemas missing newer columns
+    if (profileReadError.code === "42703" || profileReadError.code === "PGRST204") {
+      const minimalRes = await supabase
+        .from("profiles")
+        .select("id, full_name, email")
+        .eq("id", authUser.id)
+        .maybeSingle();
+      if (minimalRes.data) {
+        existingProfile = {
+          ...minimalRes.data,
+          role: null,
+          child_name: null,
+          family_code: null,
+          avatar: null,
+        };
+        profileReadError = null;
+      }
+    }
   }
 
   let dbRole: Role | null = normalizeRole(existingProfile?.role);
@@ -450,35 +476,77 @@ async function syncUserProfileAndRole(
     resolvedRole === "student" ? (profileRow?.child_name || (meta["child_name"] as string) || fullName) : null;
 
   if (!profileRow) {
-    const { data: createdProfile, error: profileUpsertError } = await supabase
+    const { data: createdProfile, error: profileInsertError } = await supabase
       .from("profiles")
-      .upsert(
-        {
-          id: authUser.id,
-          email: authUser.email ?? "",
-          full_name: fullName,
-          role: resolvedRole,
-          child_name: childName,
-          family_code: fcode,
-        },
-        { onConflict: "id" },
-      )
+      .insert({
+        id: authUser.id,
+        email: authUser.email ?? "",
+        full_name: fullName,
+        role: resolvedRole,
+        child_name: childName,
+        family_code: fcode,
+      })
       .select("id, full_name, email, role, child_name, family_code, avatar")
       .single();
 
-    if (profileUpsertError) {
-      if (isNetworkMessage(profileUpsertError.message)) {
+    if (profileInsertError) {
+      if (profileInsertError.code === "23505") {
+        // Row already exists — re-read without overwriting existing data
+        const { data: refetched } = await supabase
+          .from("profiles")
+          .select("id, full_name, email, role, child_name, family_code, avatar")
+          .eq("id", authUser.id)
+          .maybeSingle();
+        if (refetched) {
+          profileRow = refetched as DbProfileRow;
+        }
+      } else if (isNetworkMessage(profileInsertError.message)) {
         throw new AuthFlowError(
           "network",
           "Network error while setting up your profile. Please check your connection and try again.",
         );
       }
-      console.warn("[Auth] Could not create missing profile row:", profileUpsertError);
-      if (options.strictProfile) {
-        throw new AuthFlowError(
-          "profile_missing",
-          "Your account profile is missing and could not be initialized. Please try again or contact support.",
-        );
+
+      // Server-side recovery fallback when client RLS/insert fails and accessToken is present
+      if (!profileRow && options.accessToken) {
+        try {
+          const recovered = await ensureUserProfileServer({
+            data: { accessToken: options.accessToken, preferredRole: resolvedRole },
+          });
+          if (recovered.ok && recovered.dbProfile) {
+            return {
+              role: recovered.role,
+              dbProfile: recovered.dbProfile as DbProfileRow,
+              dbStudent: (recovered.dbStudent as unknown as StudentProfile | null) ?? null,
+            };
+          }
+        } catch (serverErr) {
+          if (import.meta.env.DEV) {
+            console.warn("[Auth] Server profile recovery failed:", serverErr);
+          }
+        }
+      }
+
+      if (!profileRow) {
+        if (import.meta.env.DEV) {
+          console.error("[Auth] Could not create missing profile row:", {
+            code: profileInsertError.code,
+            message: profileInsertError.message,
+            details: profileInsertError.details,
+            hint: profileInsertError.hint,
+          });
+        }
+        if (options.strictProfile) {
+          const isRls =
+            profileInsertError.code === "42501" ||
+            profileInsertError.message.toLowerCase().includes("row-level security");
+          const msg = isRls
+            ? "Account profile permissions are blocking setup. Please run the latest Supabase RLS migration or contact support."
+            : import.meta.env.DEV
+              ? `Profile setup failed (${profileInsertError.code ?? "DB"}): ${profileInsertError.message}`
+              : "Your account profile is missing and could not be initialized. Please try again or contact support.";
+          throw new AuthFlowError("profile_missing", msg);
+        }
       }
     } else {
       profileRow = createdProfile as DbProfileRow;
@@ -537,8 +605,19 @@ async function syncUserProfileAndRole(
           })
           .select("*")
           .maybeSingle();
-        if (spErr && spErr.code !== "23505") {
-          console.warn("[Auth] Could not ensure student_profiles row:", spErr);
+        if (spErr) {
+          if (spErr.code === "23505") {
+            const { data: existingAfterConflict } = await supabase
+              .from("student_profiles")
+              .select("*")
+              .eq("user_id", authUser.id)
+              .maybeSingle();
+            if (existingAfterConflict) {
+              dbStudent = existingAfterConflict as unknown as StudentProfile;
+            }
+          } else {
+            console.warn("[Auth] Could not ensure student_profiles row:", spErr);
+          }
         } else if (insertedSp) {
           dbStudent = insertedSp as unknown as StudentProfile;
         }
@@ -648,7 +727,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           let syncedProfile: DbProfileRow | null = null;
           let syncedStudent: StudentProfile | null = null;
           try {
-            const synced = await syncUserProfileAndRole(s.user, { fallbackRole: savedRole ?? undefined });
+            const synced = await syncUserProfileAndRole(s.user, {
+              fallbackRole: savedRole ?? undefined,
+              accessToken: s.access_token,
+            });
             resolvedRole = synced.role;
             syncedProfile = synced.dbProfile;
             syncedStudent = synced.dbStudent;
@@ -709,7 +791,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         writeDemoStorage(null);
         setDemo(null);
 
-        void syncUserProfileAndRole(s.user, { fallbackRole: userRole })
+        void syncUserProfileAndRole(s.user, {
+          fallbackRole: userRole,
+          accessToken: s.access_token,
+        })
           .then((synced) => {
             if (!mounted || signingInRef.current) return;
             setDbProfile(synced.dbProfile);
@@ -781,7 +866,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Only write RLS-protected profile rows when an authenticated session is immediately available.
     // When email confirmation is required, syncUserProfileAndRole() creates them on first verified sign-in.
     if (createdUser && createdSession) {
-      await syncUserProfileAndRole(createdUser, { fallbackRole: data.role });
+      await syncUserProfileAndRole(createdUser, {
+        fallbackRole: data.role,
+        accessToken: createdSession.access_token,
+      });
     }
 
     return {
@@ -815,6 +903,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         synced = await syncUserProfileAndRole(s.user, {
           fallbackRole: data.role,
           strictProfile: true,
+          accessToken: s.access_token,
         });
       } catch (profileErr) {
         // Clear partial session if profile loading/creation failed so user isn't half-logged-in
@@ -951,6 +1040,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(data.session.user);
         const synced = await syncUserProfileAndRole(data.session.user, {
           fallbackRole: savedRole ?? undefined,
+          accessToken: data.session.access_token,
         });
         setDbProfile(synced.dbProfile);
         setDbStudent(synced.dbStudent);
@@ -961,7 +1051,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           (synced.dbStudent?.accessibility as Partial<Prefs> | undefined) ?? null,
         );
       }
-    } catch {
+    } catch (err) {
+      if (import.meta.env.DEV) {
+        console.warn("[Auth] refresh() failed:", err);
+      }
       if (savedDemo) {
         setDemo(savedDemo);
         setRole(savedDemo.role);

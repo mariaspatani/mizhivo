@@ -1,7 +1,10 @@
-/** Browser Text-to-Speech (SpeechSynthesis primary, ElevenLabs optional) and Speech Recognition helpers. */
+/**
+ * Browser Text-to-Speech (Web Speech API) and Speech Recognition helpers.
+ * Lumi is a friendly girl learning companion — voice selection strictly prefers
+ * female-sounding voices and never silently falls back to a known male voice.
+ */
 
 import { useEffect, useState } from "react";
-import { ttsWithElevenLabs } from "./speech.functions";
 
 export type Lang = "en" | "ml";
 
@@ -13,7 +16,6 @@ export const LANGS: { code: Lang; label: string; flag: string; bcp47: string }[]
 export type SpeechStatus = "idle" | "speaking" | "paused";
 
 let currentStatus: SpeechStatus = "idle";
-let currentAudio: HTMLAudioElement | null = null;
 const listeners = new Set<(status: SpeechStatus) => void>();
 
 function setSpeechStatus(next: SpeechStatus) {
@@ -53,28 +55,169 @@ export function cleanSpeechText(raw: string): string {
     .trim();
 }
 
-function findMatchingVoice(synth: SpeechSynthesis, target: string): SpeechSynthesisVoice | undefined {
-  const voices = synth.getVoices();
-  const prefix = target.slice(0, 2).toLowerCase();
-  return (
-    voices.find((v) => v.lang.toLowerCase() === target.toLowerCase()) ??
-    voices.find((v) => v.lang.toLowerCase().startsWith(prefix))
-  );
+const KNOWN_MALE_VOICE_TOKENS = [
+  "male",
+  "man",
+  "boy",
+  "guy",
+  "david",
+  "mark",
+  "george",
+  "daniel",
+  "alex",
+  "fred",
+  "rishi",
+  "aaron",
+  "arthur",
+  "oliver",
+  "thomas",
+  "richard",
+  "james",
+  "sean",
+  "lee",
+  "ryan",
+  "chris",
+  "eric",
+  "steffan",
+  "andrew",
+  "brian",
+  "ravi",
+  "prabhat",
+  "madhur",
+  "midhun",
+  "hemanth",
+  "mohan",
+  "suresh",
+  "reed",
+  "rocko",
+  "eddy",
+  "grandpa",
+  "albert",
+  "ralph",
+  "bruce",
+  "junior",
+];
+
+const KNOWN_FEMALE_VOICE_TOKENS = [
+  "female",
+  "woman",
+  "girl",
+  "zira",
+  "aria",
+  "jenny",
+  "sara",
+  "ava",
+  "emma",
+  "sonia",
+  "libby",
+  "hazel",
+  "susan",
+  "samantha",
+  "victoria",
+  "karen",
+  "moira",
+  "tessa",
+  "veena",
+  "lekha",
+  "heera",
+  "neerja",
+  "priya",
+  "sobhana",
+  "swara",
+  "ananya",
+  "maya",
+  "google us english",
+  "google uk english female",
+  "natasha",
+  "catherine",
+  "fiona",
+  "flo",
+  "sandy",
+  "shelley",
+  "kathy",
+  "princess",
+  "agnes",
+];
+
+function voiceMatchesToken(voiceName: string, token: string): boolean {
+  const escaped = token.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp(`\\b${escaped}\\b`, "i").test(voiceName);
 }
 
-export function hasVoiceForLang(lang: Lang | string): boolean {
-  if (!ttsSupported()) return false;
+export function isKnownMaleVoice(voice: SpeechSynthesisVoice): boolean {
+  const name = voice.name.toLowerCase();
+  // Explicit female marker overrides ambiguous tokens
+  if (name.includes("female")) return false;
+  return KNOWN_MALE_VOICE_TOKENS.some((tok) => voiceMatchesToken(name, tok));
+}
+
+function scoreFemaleVoice(voice: SpeechSynthesisVoice, targetLocale: string): number {
+  const name = voice.name.toLowerCase();
+  const vLang = voice.lang.toLowerCase();
+  const target = targetLocale.toLowerCase();
+  const prefix = target.slice(0, 2);
+
+  if (!vLang.startsWith(prefix)) return -1;
+  if (isKnownMaleVoice(voice)) return -1;
+
+  let score = 10;
+  if (vLang === target) score += 20;
+  if (KNOWN_FEMALE_VOICE_TOKENS.some((tok) => voiceMatchesToken(name, tok))) {
+    score += 50;
+  }
+  if (name.includes("natural") || name.includes("online")) score += 10;
+  if (name.includes("google")) score += 5;
+  return score;
+}
+
+export function selectLumiFemaleVoice(
+  voices: SpeechSynthesisVoice[],
+  lang: Lang | string,
+): { voice: SpeechSynthesisVoice | null; blockedMaleOnly: boolean } {
+  const target = bcp47(lang);
+  const prefix = target.slice(0, 2).toLowerCase();
+  const localeVoices = voices.filter((v) => v.lang.toLowerCase().startsWith(prefix));
+
+  const ranked = localeVoices
+    .map((v) => ({ v, score: scoreFemaleVoice(v, target) }))
+    .filter((entry) => entry.score >= 0)
+    .sort((a, b) => b.score - a.score);
+
+  if (ranked.length > 0) {
+    return { voice: ranked[0]!.v, blockedMaleOnly: false };
+  }
+
+  return {
+    voice: null,
+    blockedMaleOnly: localeVoices.length > 0,
+  };
+}
+
+export function getLumiVoiceStatus(lang: Lang | string): {
+  supported: boolean;
+  ready: boolean;
+  available: boolean;
+  voiceName: string | null;
+  blockedMaleOnly: boolean;
+} {
+  if (!ttsSupported()) {
+    return { supported: false, ready: true, available: false, voiceName: null, blockedMaleOnly: false };
+  }
   const voices = window.speechSynthesis.getVoices();
-  if (voices.length === 0) return true; // voices may still be loading asynchronously
-  return Boolean(findMatchingVoice(window.speechSynthesis, bcp47(lang)));
+  if (voices.length === 0) {
+    return { supported: true, ready: false, available: true, voiceName: null, blockedMaleOnly: false };
+  }
+  const { voice, blockedMaleOnly } = selectLumiFemaleVoice(voices, lang);
+  return {
+    supported: true,
+    ready: true,
+    available: Boolean(voice),
+    voiceName: voice?.name ?? null,
+    blockedMaleOnly,
+  };
 }
 
 export function stopSpeaking() {
-  if (currentAudio) {
-    currentAudio.pause();
-    currentAudio.currentTime = 0;
-    currentAudio = null;
-  }
   if (ttsSupported()) {
     window.speechSynthesis.cancel();
   }
@@ -82,11 +225,6 @@ export function stopSpeaking() {
 }
 
 export function pauseSpeaking() {
-  if (currentAudio && !currentAudio.paused) {
-    currentAudio.pause();
-    setSpeechStatus("paused");
-    return;
-  }
   if (ttsSupported() && window.speechSynthesis.speaking && !window.speechSynthesis.paused) {
     window.speechSynthesis.pause();
     setSpeechStatus("paused");
@@ -94,11 +232,6 @@ export function pauseSpeaking() {
 }
 
 export function resumeSpeaking() {
-  if (currentAudio && currentAudio.paused) {
-    void currentAudio.play();
-    setSpeechStatus("speaking");
-    return;
-  }
   if (ttsSupported() && window.speechSynthesis.paused) {
     window.speechSynthesis.resume();
     setSpeechStatus("speaking");
@@ -107,47 +240,29 @@ export function resumeSpeaking() {
 
 export type SpeakOptions = {
   lang?: Lang | string;
-  onUnavailableVoice?: (lang: Lang | string) => void;
-  useElevenLabsFallback?: boolean;
+  onUnavailableVoice?: (lang: Lang | string, reason: "unsupported" | "missing" | "male-only") => void;
 };
 
-/**
- * Primary TTS: uses the browser's built-in SpeechSynthesis API.
- * Always stops previous speech before starting new speech.
- * Gracefully handles unavailable Malayalam voices.
- */
-export function speak(text: string, langOrOpts: Lang | string | SpeakOptions = "en") {
-  const opts: SpeakOptions =
-    typeof langOrOpts === "string" ? { lang: langOrOpts } : langOrOpts;
-  const lang = opts.lang ?? "en";
-  const cleaned = cleanSpeechText(text);
-  if (!cleaned) return;
-
-  stopSpeaking();
-
-  if (!ttsSupported()) {
-    if (opts.useElevenLabsFallback && lang === "en") {
-      void speakWithElevenLabs(cleaned, "en");
-    } else {
-      opts.onUnavailableVoice?.(lang);
-    }
-    return;
-  }
-
+function speakWithResolvedVoices(
+  cleaned: string,
+  lang: Lang | string,
+  opts: SpeakOptions,
+) {
   const synth = window.speechSynthesis;
   const target = bcp47(lang);
   const voices = synth.getVoices();
-  const voice = findMatchingVoice(synth, target);
+  const { voice, blockedMaleOnly } = selectLumiFemaleVoice(voices, lang);
 
-  if (lang === "ml" && voices.length > 0 && !voice) {
-    opts.onUnavailableVoice?.(lang);
+  if (voices.length > 0 && !voice) {
+    setSpeechStatus("idle");
+    opts.onUnavailableVoice?.(lang, blockedMaleOnly ? "male-only" : "missing");
     return;
   }
 
   const utter = new SpeechSynthesisUtterance(cleaned);
   utter.lang = target;
-  utter.rate = 0.92;
-  utter.pitch = 1.05;
+  utter.rate = 0.94;
+  utter.pitch = 1.12;
   if (voice) utter.voice = voice;
 
   utter.onstart = () => setSpeechStatus("speaking");
@@ -161,34 +276,42 @@ export function speak(text: string, langOrOpts: Lang | string | SpeakOptions = "
 }
 
 /**
- * Optional ElevenLabs TTS helper for English narration (never mandatory).
+ * Primary TTS for Lumi: uses the browser's built-in Web Speech API.
+ * Always stops previous speech before starting new speech, and strictly
+ * prefers female voices (never silently falling back to a known male voice).
  */
-export async function speakWithElevenLabs(text: string, language: string): Promise<boolean> {
+export function speak(text: string, langOrOpts: Lang | string | SpeakOptions = "en") {
+  const opts: SpeakOptions =
+    typeof langOrOpts === "string" ? { lang: langOrOpts } : langOrOpts;
+  const lang = opts.lang ?? "en";
   const cleaned = cleanSpeechText(text);
-  if (!cleaned) return false;
+  if (!cleaned) return;
+
   stopSpeaking();
-  try {
-    const result = await ttsWithElevenLabs({ data: { text: cleaned, language } });
-    if (result.ok && result.audioDataUri) {
-      const audio = new Audio(result.audioDataUri);
-      currentAudio = audio;
-      audio.onended = () => {
-        if (currentAudio === audio) currentAudio = null;
-        setSpeechStatus("idle");
-      };
-      audio.onerror = () => {
-        if (currentAudio === audio) currentAudio = null;
-        setSpeechStatus("idle");
-      };
-      setSpeechStatus("speaking");
-      await audio.play();
-      return true;
-    }
-  } catch {
-    // fall through to browser TTS
+
+  if (!ttsSupported()) {
+    opts.onUnavailableVoice?.(lang, "unsupported");
+    return;
   }
-  speak(cleaned, language);
-  return false;
+
+  const synth = window.speechSynthesis;
+  const voices = synth.getVoices();
+
+  if (voices.length > 0) {
+    speakWithResolvedVoices(cleaned, lang, opts);
+    return;
+  }
+
+  // Voices load asynchronously in Chromium/Edge on first page load
+  let handled = false;
+  const handleVoicesReady = () => {
+    if (handled) return;
+    handled = true;
+    synth.removeEventListener?.("voiceschanged", handleVoicesReady);
+    speakWithResolvedVoices(cleaned, lang, opts);
+  };
+  synth.addEventListener?.("voiceschanged", handleVoicesReady);
+  window.setTimeout(handleVoicesReady, 350);
 }
 
 type RecognitionLike = {

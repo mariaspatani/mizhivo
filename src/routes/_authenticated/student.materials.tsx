@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { PlayButton } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Confetti } from "@/components/app/Confetti";
+import { CURATED_VIDEO_LESSONS, VideoLessonCard } from "@/components/app/VideoLessonCard";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
 import {
@@ -28,11 +29,13 @@ export const Route = createFileRoute("/_authenticated/student/materials")({
   component: Materials,
 });
 
-type Tab = "zones" | "articles" | "flashcards" | "audio";
+type Tab = "zones" | "articles" | "videos" | "worksheets" | "flashcards" | "audio";
 
 const TABS: { id: Tab; label: string; emoji: string }[] = [
   { id: "zones", label: "Learning Zones (9)", emoji: "🗺️" },
   { id: "articles", label: "Word Lessons", emoji: "📖" },
+  { id: "videos", label: "Video Lessons", emoji: "🎬" },
+  { id: "worksheets", label: "Worksheets", emoji: "🖨️" },
   { id: "flashcards", label: "Flashcards", emoji: "🃏" },
   { id: "audio", label: "Audio Stories", emoji: "🎧" },
 ];
@@ -512,6 +515,58 @@ function Materials() {
             </div>
           )}
         </>
+      ) : null}
+
+      {/* Video Lessons tab (curated captioned YouTube videos + comprehension checks) */}
+      {tab === "videos" ? (
+        <div className="grid gap-6 lg:grid-cols-2">
+          {CURATED_VIDEO_LESSONS.map((v) => (
+            <VideoLessonCard key={v.id} video={v} />
+          ))}
+        </div>
+      ) : null}
+
+      {/* Printable Worksheets tab */}
+      {tab === "worksheets" ? (
+        <Panel className="grid gap-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold">🖨️ Printable Learning Worksheets</h2>
+              <p className="text-sm font-semibold text-muted-foreground">
+                Calm, high-contrast worksheets you can print or practise on paper.
+              </p>
+            </div>
+            <PlayButton tone="sky" onClick={() => window.print()}>
+              Print Worksheet 🖨️
+            </PlayButton>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="rounded-2xl bg-card p-5">
+              <h3 className="font-display text-lg font-extrabold">🔤 Phonics &amp; Tracing Sheet</h3>
+              <p className="mt-2 text-sm font-semibold text-muted-foreground">
+                1. Trace the big letters: A   B   C   S   M
+              </p>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                2. Circle the pictures that start with A: 🍎 Apple   ⚽ Ball   🐜 Ant
+              </p>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                3. Draw your favourite fruit in a big box!
+              </p>
+            </div>
+            <div className="rounded-2xl bg-card p-5">
+              <h3 className="font-display text-lg font-extrabold">🔢 Gentle Counting Sheet</h3>
+              <p className="mt-2 text-sm font-semibold text-muted-foreground">
+                1. Count and write the number: ⭐ ⭐ ⭐ = [   ]
+              </p>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                2. Add together: 🍎🍎 + 🍎 = [   ]
+              </p>
+              <p className="mt-1 text-sm font-semibold text-muted-foreground">
+                3. Draw 5 happy suns! ☀️
+              </p>
+            </div>
+          </div>
+        </Panel>
       ) : null}
 
       {/* Flashcards tab */}

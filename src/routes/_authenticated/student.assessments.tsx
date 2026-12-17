@@ -1,9 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Volume2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { PlayButton } from "@/components/ableverse/PlayButton";
+import { PlayButton, playButtonVariants } from "@/components/ableverse/PlayButton";
 import { PageHeader, Panel } from "@/components/app/AppShell";
 import { Confetti } from "@/components/app/Confetti";
 import { supabase } from "@/integrations/supabase/client";
@@ -36,6 +36,39 @@ function Assessments() {
   const [active, setActive] = useState<Assessment | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
   const [percent, setPercent] = useState<number | null>(null);
+  const [stepMode, setStepMode] = useState(true);
+  const [qIndex, setQIndex] = useState(0);
+
+  const builtInQuizzes: Assessment[] = [
+    {
+      id: "builtin-true-false",
+      slug: "true-false-kindness",
+      category: "Communication",
+      title: "True or False: Kindness & Safety",
+      description: "Gentle one-tap True or False questions with explanations.",
+      emoji: "💛",
+      questions: [
+        { q: "True or False: Asking for help when something feels hard is brave.", options: ["True ✅", "False ❌"], answer: 0 },
+        { q: "True or False: Red traffic light means cars must Stop.", options: ["True ✅", "False ❌"], answer: 0 },
+        { q: "True or False: Everyone learns at the exact same speed.", options: ["True ✅", "False ❌"], answer: 1 },
+      ],
+    },
+    {
+      id: "builtin-isl-id",
+      slug: "isl-identification-quiz",
+      category: "Communication",
+      title: "Sign Language Identification",
+      description: "Identify ISL hand shapes and everyday signs.",
+      emoji: "🤟",
+      questions: [
+        { q: "Which letter uses an index finger up and thumb out in an L shape?", options: ["Letter L", "Letter A", "Letter I"], answer: 0 },
+        { q: "Which finger stands straight up for the ISL letter I?", options: ["Thumb", "Pinky finger", "Middle finger"], answer: 1 },
+        { q: "How do you sign 'Thank You'?", options: ["Fingertips from chin forward", "Closed fist on table"], answer: 0 },
+      ],
+    },
+  ];
+
+  const allAssessments = [...assessments, ...builtInQuizzes];
 
   async function submit() {
     if (!active) return;
@@ -80,50 +113,85 @@ function Assessments() {
         <Panel>
           {percent === null ? (
             <>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                  {stepMode ? `Question ${qIndex + 1} of ${active.questions.length}` : `${active.questions.length} Questions`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setStepMode((v) => !v)}
+                  className="rounded-full bg-card px-3 py-1 text-xs font-extrabold text-muted-foreground hover:bg-accent"
+                >
+                  {stepMode ? "Show all questions" : "One question at a time"}
+                </button>
+              </div>
               <ol className="grid gap-6">
-                {active.questions.map((q, qi) => (
-                  <li key={q.q}>
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="font-display text-lg font-extrabold">
-                        {qi + 1}. {q.q}
-                      </p>
-                      <button
-                        type="button"
-                        aria-label={`Read question ${qi + 1} aloud`}
-                        onClick={() => speak(q.q, "en")}
-                        className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground hover:bg-sky hover:text-primary-foreground"
-                      >
-                        <Volume2 className="size-4" aria-hidden="true" />
-                      </button>
-                    </div>
-                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                      {q.options.map((opt, oi) => (
+                {(stepMode ? [active.questions[qIndex]!] : active.questions).map((q, idx) => {
+                  const qi = stepMode ? qIndex : idx;
+                  return (
+                    <li key={q.q}>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="font-display text-lg font-extrabold">
+                          {qi + 1}. {q.q}
+                        </p>
                         <button
-                          key={opt}
                           type="button"
-                          onClick={() =>
-                            setAnswers((a) => {
-                              const next = [...a];
-                              next[qi] = oi;
-                              return next;
-                            })
-                          }
-                          className={cn(
-                            "min-h-14 rounded-[1.25rem] bg-card px-4 font-bold",
-                            answers[qi] === oi && "bg-sky text-primary-foreground",
-                          )}
+                          aria-label={`Read question ${qi + 1} aloud`}
+                          onClick={() => speak(q.q, "en")}
+                          className="grid size-10 shrink-0 place-items-center rounded-full bg-accent text-accent-foreground hover:bg-sky hover:text-primary-foreground"
                         >
-                          {opt}
+                          <Volume2 className="size-4" aria-hidden="true" />
                         </button>
-                      ))}
-                    </div>
-                  </li>
-                ))}
+                      </div>
+                      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                        {q.options.map((opt, oi) => (
+                          <button
+                            key={opt}
+                            type="button"
+                            onClick={() =>
+                              setAnswers((a) => {
+                                const next = [...a];
+                                next[qi] = oi;
+                                return next;
+                              })
+                            }
+                            className={cn(
+                              "min-h-14 rounded-[1.25rem] bg-card px-4 font-bold",
+                              answers[qi] === oi && "bg-sky text-primary-foreground",
+                            )}
+                          >
+                            {opt}
+                          </button>
+                        ))}
+                      </div>
+                    </li>
+                  );
+                })}
               </ol>
               <div className="mt-6 flex flex-wrap gap-3">
-                <PlayButton tone="mint" onClick={() => void submit()}>
-                  Finish assessment ✅
-                </PlayButton>
+                {stepMode && qIndex > 0 ? (
+                  <PlayButton tone="glass" onClick={() => setQIndex((i) => i - 1)}>
+                    ← Previous
+                  </PlayButton>
+                ) : null}
+                {stepMode && qIndex + 1 < active.questions.length ? (
+                  <PlayButton
+                    tone="sky"
+                    onClick={() => {
+                      if (answers[qIndex] === undefined) {
+                        toast.info("Pick an option first, then tap Next 🌱");
+                        return;
+                      }
+                      setQIndex((i) => i + 1);
+                    }}
+                  >
+                    Next Question →
+                  </PlayButton>
+                ) : (
+                  <PlayButton tone="mint" onClick={() => void submit()}>
+                    Finish quiz ✅
+                  </PlayButton>
+                )}
                 <PlayButton tone="glass" onClick={() => setActive(null)}>
                   Back
                 </PlayButton>
@@ -133,19 +201,31 @@ function Assessments() {
             <div className="text-center">
               <p className="font-display text-5xl font-extrabold">{percent}%</p>
               <p className="mt-3 text-lg font-bold text-muted-foreground">
-                Lumi will use this to plan your practice. 🌈
+                Great effort! Lumi will use this to plan gentle practice for you. 🌈
               </p>
-              <PlayButton
-                tone="sky"
-                className="mt-6"
-                onClick={() => {
-                  setActive(null);
-                  setAnswers([]);
-                  setPercent(null);
-                }}
-              >
-                Done
-              </PlayButton>
+              <div className="mt-6 flex flex-wrap justify-center gap-3">
+                <PlayButton
+                  tone="mint"
+                  onClick={() => {
+                    setAnswers([]);
+                    setPercent(null);
+                    setQIndex(0);
+                  }}
+                >
+                  Try Again 🔁
+                </PlayButton>
+                <PlayButton
+                  tone="sky"
+                  onClick={() => {
+                    setActive(null);
+                    setAnswers([]);
+                    setPercent(null);
+                    setQIndex(0);
+                  }}
+                >
+                  Done
+                </PlayButton>
+              </div>
             </div>
           )}
         </Panel>
@@ -157,7 +237,7 @@ function Assessments() {
     <div className="grid gap-6">
       <PageHeader emoji="📝" title="Assessments" subtitle="A short check so Lumi knows how to help you." />
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {assessments.map((a) => (
+        {allAssessments.map((a) => (
           <button
             key={a.id}
             type="button"
@@ -165,6 +245,7 @@ function Assessments() {
               setActive(a);
               setAnswers([]);
               setPercent(null);
+              setQIndex(0);
             }}
             className="glass rounded-[1.5rem] p-6 text-left transition hover:-translate-y-1"
           >
@@ -176,6 +257,11 @@ function Assessments() {
             <p className="mt-3 text-sm font-extrabold">{a.category}</p>
           </button>
         ))}
+      </div>
+      <div className="flex justify-end">
+        <Link to="/student/sign-language" className={playButtonVariants({ tone: "glass" })}>
+          🤟 Open Sign Language Zone
+        </Link>
       </div>
 
       <Panel>
