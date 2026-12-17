@@ -16,6 +16,8 @@ const ChatInput = z.object({
   messages: z.array(MessageSchema).min(1).max(24),
 });
 
+type ChatPayload = z.infer<typeof ChatInput>;
+
 function systemPrompt(channel: "student" | "parent", language: string, context: string) {
   const langRule =
     language === "ml"
@@ -47,95 +49,48 @@ function systemPrompt(channel: "student" | "parent", language: string, context: 
     .join("\n\n");
 }
 
-/** Multi-provider Lumi chat: tries Gemini → Groq → AI Gateway fallback. */
+/** Shared Gemini -> Groq multi-provider chat handler for Student and Parent Lumi assistants. */
+async function generateLumiReply(data: ChatPayload) {
+  const prompt = systemPrompt(data.channel, data.language, data.learnerContext);
+  const msgs = data.messages;
+
+  // 1. Try Gemini (with 3-key rotation on 429 quota errors)
+  const geminiResult = await chatWithGemini({
+    systemPrompt: prompt,
+    messages: msgs,
+    language: data.language,
+  });
+  if (geminiResult.ok && geminiResult.reply) {
+    return { ok: true as const, reply: geminiResult.reply };
+  }
+
+  // 2. Fall back to Groq
+  const groqResult = await chatWithGroq({
+    systemPrompt: prompt,
+    messages: msgs,
+    language: data.language,
+  });
+  if (groqResult.ok && groqResult.reply) {
+    return { ok: true as const, reply: groqResult.reply };
+  }
+
+  return {
+    ok: false as const,
+    reply:
+      data.channel === "parent"
+        ? "Lumi is resting right now because the AI connection isn't configured or temporarily unavailable. Please try again in a moment. 💛"
+        : "Lumi couldn't answer just now. Let's try again in a moment. 💛",
+  };
+}
+
+/** Multi-provider Lumi chat for students: tries Gemini → Groq fallback. */
 export const chatWithLumi = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => ChatInput.parse(input))
-  .handler(async ({ data }) => {
-    const prompt = systemPrompt(data.channel, data.language, data.learnerContext);
-    const msgs = data.messages;
+  .validator((input: unknown) => ChatInput.parse(input))
+  .handler(async ({ data }) => generateLumiReply(data));
 
-    // 1. Try Gemini
-    const geminiResult = await chatWithGemini({ systemPrompt: prompt, messages: msgs, language: data.language });
-    if (geminiResult.ok && geminiResult.reply) {
-      return { ok: true as const, reply: geminiResult.reply };
-    }
-
-    // 2. Fall back to Groq
-    const groqResult = await chatWithGroq({ systemPrompt: prompt, messages: msgs, language: data.language });
-    if (groqResult.ok && groqResult.reply) {
-      return { ok: true as const, reply: groqResult.reply };
-    }
-
-    // 3. Fall back to AI Gateway
-    const apiKey = process.env["LOVABLE_API_KEY"];
-    if (apiKey) {
-      try {
-        const { createAiGatewayProvider } = await import("./ai-gateway.server");
-        const { streamText } = await import("ai");
-        const gateway = createAiGatewayProvider(apiKey);
-        const result = streamText({
-          model: gateway("google/gemini-3.6-flash"),
-          system: prompt,
-          messages: msgs,
-        });
-        const reply = await result.text;
-        return { ok: true as const, reply };
-      } catch (err) {
-        console.error("AI gateway fallback failed", err);
-      }
-    }
-
-    return {
-      ok: false as const,
-      reply: "Lumi couldn't answer just now. Let's try again in a moment. 💛",
-    };
-  });
-
+/** Multi-provider Lumi chat for parents: tries Gemini → Groq fallback. */
 export const chatWithAi = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => ChatInput.parse(input))
-  .handler(async ({ data }) => {
-    const apiKey = process.env['LOVABLE_API_KEY'];
-    if (!apiKey) {
-      return {
-        ok: false as const,
-        reply:
-          "Lumi is resting right now because the AI connection isn't configured yet. You can still practise activities and lessons! 🌈",
-      };
-    }
-
-    const { createAiGatewayProvider } = await import("./ai-gateway.server");
-    const { streamText } = await import("ai");
-
-    try {
-      const gateway = createAiGatewayProvider(apiKey);
-      const result = streamText({
-        model: gateway("google/gemini-3.6-flash"),
-        system: systemPrompt(data.channel, data.language, data.learnerContext),
-        messages: data.messages,
-      });
-      const reply = await result.text;
-      return { ok: true as const, reply };
-    } catch (error) {
-      const status = (error as { statusCode?: number; status?: number }).statusCode ??
-        (error as { status?: number }).status;
-      if (status === 429) {
-        return {
-          ok: false as const,
-          reply: "Lots of children are talking to Lumi right now. Please try again in a minute. 🌈",
-        };
-      }
-      if (status === 402) {
-        return {
-          ok: false as const,
-          reply: "Lumi's credits have run out. A grown-up can add more credits to continue.",
-        };
-      }
-      console.error("chatWithAi failed", error);
-      return {
-        ok: false as const,
-        reply: "Lumi couldn't answer that just now. Let's try again in a moment. 💛",
-      };
-    }
-  });
+  .validator((input: unknown) => ChatInput.parse(input))
+  .handler(async ({ data }) => generateLumiReply(data));

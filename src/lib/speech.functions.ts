@@ -16,7 +16,7 @@ const TtsInput = z.object({
  * or null when TTS is unavailable / key is not configured.
  */
 export const ttsWithElevenLabs = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => TtsInput.parse(input))
+  .validator((input: unknown) => TtsInput.parse(input))
   .handler(async ({ data }) => {
     // Only support English via ElevenLabs – other languages fall back to browser TTS
     if (data.language !== "en") {

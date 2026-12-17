@@ -1,4 +1,4 @@
-﻿# ─── Dependencies ─────────────────────────────────────────────────────────────
+# ─── Dependencies ─────────────────────────────────────────────────────────────
 node_modules/
 .pnp
 .pnp.js
@@ -11,6 +11,12 @@ build/
 .vinxi/
 .nitro/
 .wrangler/
+.vercel/
+.netlify/
+
+# ─── Editor / platform artifacts ──────────────────────────────────────────────
+.freebuff/
+.lovable/
 
 # ─── TanStack / Nitro generated ───────────────────────────────────────────────
 .tanstack/
@@ -19,8 +25,8 @@ routeTree.gen.ts
 # ─── Environment & secrets ────────────────────────────────────────────────────
 # Never commit real keys — use .env.local (git-ignored) locally
 .env
-.env.local
-.env.*.local
+.env.*
+!.env.example
 .dev.vars
 
 # ─── Logs ─────────────────────────────────────────────────────────────────────
@@ -63,9 +69,10 @@ Desktop.ini
 *.swp
 *.swo
 
-# ─── Package manager locks (keep only bun.lock for this project) ─────────────
+# ─── Package manager locks (keep only package-lock.json for npm) ─────────────
 yarn.lock
-package-lock.json
+bun.lock
+bun.lockb
 pnpm-lock.yaml
 
 # ─── Misc ─────────────────────────────────────────────────────────────────────

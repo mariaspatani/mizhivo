@@ -239,9 +239,35 @@ export type Database = {
         }
         Relationships: []
       }
-      family_connections: {
+      families: {
         Row: {
           created_at: string
+          family_code: string
+          id: string
+          qr_value: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          family_code: string
+          id?: string
+          qr_value?: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          family_code?: string
+          id?: string
+          qr_value?: string
+          student_id?: string
+        }
+        Relationships: []
+      }
+      family_connections: {
+        Row: {
+          connected_at: string | null
+          created_at: string
+          family_id: string | null
           id: string
           parent_id: string
           responded_at: string | null
@@ -249,7 +275,9 @@ export type Database = {
           student_id: string
         }
         Insert: {
+          connected_at?: string | null
           created_at?: string
+          family_id?: string | null
           id?: string
           parent_id: string
           responded_at?: string | null
@@ -257,7 +285,9 @@ export type Database = {
           student_id: string
         }
         Update: {
+          connected_at?: string | null
           created_at?: string
+          family_id?: string | null
           id?: string
           parent_id?: string
           responded_at?: string | null
@@ -433,22 +463,37 @@ export type Database = {
       }
       profiles: {
         Row: {
+          avatar: string | null
+          child_name: string | null
           created_at: string
           email: string
+          family_code: string | null
           full_name: string
           id: string
+          role: string | null
+          updated_at: string
         }
         Insert: {
+          avatar?: string | null
+          child_name?: string | null
           created_at?: string
           email?: string
+          family_code?: string | null
           full_name?: string
           id: string
+          role?: string | null
+          updated_at?: string
         }
         Update: {
+          avatar?: string | null
+          child_name?: string | null
           created_at?: string
           email?: string
+          family_code?: string | null
           full_name?: string
           id?: string
+          role?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -616,6 +661,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      find_family_by_code: {
+        Args: { _code: string }
+        Returns: {
+          family_id: string
+          full_name: string
+          student_id: string
+        }[]
+      }
       find_student_by_code: {
         Args: { _code: string }
         Returns: {

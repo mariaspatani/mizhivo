@@ -1,1 +1,0 @@
-import{r as e}from"./useRouter-WerVnHPr.js";import{u as t}from"./index-DhmMpN18.js";import{o as n,t as r}from"./AppShell-CC-FyF5H.js";var i=e();function a(){return(0,i.jsx)(r,{role:`teacher`,nav:n,tone:`pro`,children:(0,i.jsx)(t,{})})}export{a as component};

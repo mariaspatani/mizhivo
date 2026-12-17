@@ -45,9 +45,9 @@ export type SignUpData = {
   password: string;
   fullName: string;
   role: Role;
-  age?: number;
-  language?: string;
-  institution?: string;
+  age?: number | undefined;
+  language?: string | undefined;
+  institution?: string | undefined;
 };
 
 export type SignInData = {

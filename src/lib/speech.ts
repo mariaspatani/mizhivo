@@ -1,6 +1,6 @@
 /** Browser Text-to-Speech and Speech Recognition helpers with graceful fallbacks. */
 
-import { ttsWithElevenLabs } from "./speech.server";
+import { ttsWithElevenLabs } from "./speech.functions";
 
 export type Lang = "en" | "ml";
 

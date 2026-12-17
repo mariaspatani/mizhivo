@@ -1,1 +1,0 @@
-import{r as e}from"./useRouter-WerVnHPr.js";import{u as t}from"./index-DhmMpN18.js";var n=e(),r=()=>(0,n.jsx)(t,{});export{r as component};
